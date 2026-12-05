@@ -17,16 +17,7 @@ cp "$ROOT_DIR/trakt.js" "$BUILD_DIR/trakt.js"
 cp "$ROOT_DIR/trakt_keys.js" "$BUILD_DIR/trakt_keys.js"
 
 # Write the Trakt app keys into the built copy only; the repo never holds them.
-if [ -f "$KEYS_FILE" ]; then
-  CLIENT_ID_B64=$(plutil -extract client_id raw -o - "$KEYS_FILE" | tr -d '\n' | base64)
-  CLIENT_SECRET_B64=$(plutil -extract client_secret raw -o - "$KEYS_FILE" | tr -d '\n' | base64)
-  sed -i '' \
-    -e "s|^var CLIENT_ID_B64 = \"\";\$|var CLIENT_ID_B64 = \"$CLIENT_ID_B64\";|" \
-    -e "s|^var CLIENT_SECRET_B64 = \"\";\$|var CLIENT_SECRET_B64 = \"$CLIENT_SECRET_B64\";|" \
-    "$BUILD_DIR/trakt_keys.js"
-else
-  echo "warning: no trakt-keys.local.json, building without embedded Trakt keys" >&2
-fi
+node "$ROOT_DIR/scripts/write-keys.js" "$BUILD_DIR/trakt_keys.js" "$KEYS_FILE"
 cp "$ROOT_DIR/preferences.html" "$BUILD_DIR/preferences.html"
 cp "$ROOT_DIR/sidebar.html" "$BUILD_DIR/sidebar.html"
 cp -R "$ROOT_DIR/assets" "$BUILD_DIR/assets"
