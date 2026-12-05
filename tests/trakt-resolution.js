@@ -72,7 +72,10 @@ function loadFreshTrakt(store, routeHandler, logs) {
   trakt.configure({
     file: makeFile(store),
     preferences: {
-      get() {
+      get(key) {
+        // The repo ships without embedded keys, so tests supply their own.
+        if (key === "trakt_client_id") return "test-client-id";
+        if (key === "trakt_client_secret") return "test-client-secret";
         return undefined;
       }
     },

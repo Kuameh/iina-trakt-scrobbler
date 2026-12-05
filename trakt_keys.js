@@ -1,15 +1,7 @@
-var CLIENT_ID_B64 = [
-	"Nzc5YTIzZTkwNWY5NDMzNDFk",
-	"YTIyYTM0ZjlkNTc5NWEyZjdh",
-	"MGQwZTBhMTRkOTk1MWE5NDlk",
-	"ODIwNWJlMDRmMA==",
-].join("");
-var CLIENT_SECRET_B64 = [
-	"NzY2OGI3NzUyNTdlMTJkNjA3",
-	"ZDM0NzI2OTAxOGUyMWMwODg2",
-	"MWQ5OWEyZWYzM2NjMDA5YTJl",
-	"NzBhNTMwNWE4MQ==",
-].join("");
+// Left empty in the repo. scripts/stage-plugin.sh fills both from the
+// gitignored trakt-keys.local.json when building the plugin.
+var CLIENT_ID_B64 = "";
+var CLIENT_SECRET_B64 = "";
 
 function clean(value) {
 	return String(value || "").trim();
@@ -52,9 +44,6 @@ module.exports = {
 		return clean(decodeBase64(CLIENT_SECRET_B64));
 	},
 	hasEmbeddedCredentials: function () {
-		return !!(
-			clean(decodeBase64(CLIENT_ID_B64)) &&
-			clean(decodeBase64(CLIENT_SECRET_B64))
-		);
+		return !!clean(decodeBase64(CLIENT_ID_B64));
 	},
 };

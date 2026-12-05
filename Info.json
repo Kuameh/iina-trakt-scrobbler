@@ -1,14 +1,14 @@
 {
-  "name": "Trakt Scrobbler",
-  "identifier": "io.github.fahim.iinatraktscrobbler",
-  "version": "0.1.37",
+  "name": "Traktina",
+  "identifier": "io.github.kuameh.iinatraktscrobbler",
+  "version": "0.2.0",
   "author": {
-    "name": "Fahim"
+    "name": "Ashiangmor Caleb"
   },
-  "ghRepo": "i3p9/iina-trakt-scrobbler",
-  "ghVersion": "0.1.37",
+  "ghRepo": "Kuameh/traktina",
+  "ghVersion": "0.2.0",
   "entry": "main.js",
-  "description": "A Trakt scrobbler plugin for IINA.",
+  "description": "Trakt for IINA. Scrobbles local movies and episodes to Trakt.",
   "sidebarTab": {
     "name": "Trakt"
   },

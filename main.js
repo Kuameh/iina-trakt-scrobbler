@@ -9,7 +9,7 @@ var DEBUG_LOG_PATH = "@data/debug.log";
 var MAX_DEBUG_LOG_CHARS = 200000;
 var POLL_INTERVAL_MS = 2000;
 var UI_POLL_INTERVAL_MS = 750;
-var PLUGIN_SIDEBAR_ID = "plugin:io.github.fahim.iinatraktscrobbler";
+var PLUGIN_SIDEBAR_ID = "plugin:io.github.kuameh.iinatraktscrobbler";
 var currentMedia = null;
 var lastSourceSignature = "";
 var playbackState = createPlaybackState();
@@ -104,8 +104,8 @@ function appendDebugLog(message) {
 }
 
 function log(message) {
-  iina.console.log("[IINATraktScrobbler] " + message);
-  appendDebugLog("[IINATraktScrobbler] " + message);
+  iina.console.log("[Traktina] " + message);
+  appendDebugLog("[Traktina] " + message);
 }
 
 function errStr(error) {
@@ -150,7 +150,7 @@ function prefNumber(key, fallbackValue) {
 function debugOsd(message) {
   if (!prefBool("debug_osd", false)) return;
   try {
-    core.osd("Trakt Scrobbler: " + message);
+    core.osd("Traktina: " + message);
   } catch (_error) {}
 }
 
@@ -163,7 +163,7 @@ function statusOsd(message) {
 
 function importantOsd(message) {
   try {
-    core.osd("Trakt Scrobbler: " + message);
+    core.osd("Traktina: " + message);
   } catch (_error) {}
 }
 
@@ -1181,7 +1181,7 @@ function playbackConfig() {
 
 function identifyCurrentMedia() {
   var source = getCurrentSource();
-  appendDebugLog("[IINATraktScrobbler] Parser attempt source=" + (source.url || source.title || ""));
+  appendDebugLog("[Traktina] Parser attempt source=" + (source.url || source.title || ""));
   var parsed = parser.parseMediaFromSource(source.url, source.title);
   logGuessitFailureOnce();
   currentMedia = parsed ? {
@@ -1792,10 +1792,10 @@ async function handleFileLoaded() {
   scheduleBootstrapTicks();
 }
 
-appendDebugLog("[IINATraktScrobbler] --------------------------------------------------");
-appendDebugLog("[IINATraktScrobbler] Session start");
+appendDebugLog("[Traktina] --------------------------------------------------");
+appendDebugLog("[Traktina] Session start");
 log("Plugin main loaded");
-appendDebugLog("[IINATraktScrobbler] Parser mode default=guessit-with-heuristic-fallback");
+appendDebugLog("[Traktina] Parser mode default=guessit-with-heuristic-fallback");
 persistAuthStatus();
 offlineQueue.flushPendingScrobbles().catch(function(e) { log("Offline queue startup flush error: " + errStr(e)); });
 registerMenuItems();

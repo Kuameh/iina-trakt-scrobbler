@@ -7,7 +7,7 @@ var TOKEN_PATH = "/oauth/token";
 var USER_SETTINGS_PATH = "/users/settings";
 var TOKEN_FALLBACK_PATH = "@data/trakt-token.json";
 var CACHE_PATH = "@data/trakt-cache.json";
-var KEYCHAIN_SERVICE = "io.github.fahim.iinatraktscrobbler";
+var KEYCHAIN_SERVICE = "io.github.kuameh.iinatraktscrobbler";
 var KEYCHAIN_ACCOUNT = "trakt-oauth";
 var AUTH_COOLDOWN_MS = 30000;
 var TOKEN_REFRESH_MARGIN_SECONDS = 60;
@@ -110,8 +110,16 @@ function getClientSecret() {
 	);
 }
 
+// Trakt's device sign-in and token refresh only need the Client ID. A secret
+// is sent when one is configured, for apps that still issue one.
 function hasCredentials() {
-	return !!(getClientId() && getClientSecret());
+	return !!getClientId();
+}
+
+function withClientSecret(body) {
+	var secret = getClientSecret();
+	if (secret) body.client_secret = secret;
+	return body;
 }
 
 function usingEmbeddedCredentials() {
@@ -335,7 +343,7 @@ async function showManualAuthDialog(userCode, verificationUrl) {
 		' & linefeed & linefeed & "' +
 		escapeAppleScriptString(userCode) +
 		'"' +
-		' buttons {"OK"} default button "OK" with title "Trakt Scrobbler"';
+		' buttons {"OK"} default button "OK" with title "Traktina"';
 
 	try {
 		await runtime.utils.exec("/usr/bin/osascript", ["-e", script]);
@@ -758,13 +766,12 @@ async function refreshAccessToken(token) {
 		headers: {
 			"Content-Type": "application/json",
 		},
-		body: {
+		body: withClientSecret({
 			refresh_token: refreshToken,
 			client_id: getClientId(),
-			client_secret: getClientSecret(),
 			redirect_uri: "urn:ietf:wg:oauth:2.0:oob",
 			grant_type: "refresh_token",
-		},
+		}),
 	});
 
 	if (response.statusCode !== 200) {
@@ -861,11 +868,10 @@ async function runDeviceAuth(options) {
 					headers: {
 						"Content-Type": "application/json",
 					},
-					body: {
+					body: withClientSecret({
 						code: deviceCode,
 						client_id: getClientId(),
-						client_secret: getClientSecret(),
-					},
+					}),
 				},
 			);
 
