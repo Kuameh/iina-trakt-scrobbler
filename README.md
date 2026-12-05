@@ -38,10 +38,8 @@ If you prefer, you can also download the `.iinaplgz` package from GitHub Release
 
 ## Todo
 
-- Cache playback locally when a scrobble cannot be sent, then retry or reconcile it later
-- Add a manual search / correction flow in the sidebar for cases where a file is misidentified
 - Show when a plugin update is available in the sidebar
-- Show recent scrobble history in the sidebar with option to remove incorrect scrobbles
+- Remove an incorrect scrobble from recently watched
 
 ## Development
 
