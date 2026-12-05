@@ -12,6 +12,8 @@ var KEYCHAIN_ACCOUNT = "trakt-oauth";
 var AUTH_COOLDOWN_MS = 30000;
 var TOKEN_REFRESH_MARGIN_SECONDS = 60;
 var SEARCH_SCORE_THRESHOLD = 5;
+// Trakt marks an item watched once a stop lands at or above this progress.
+var WATCHED_PROGRESS_THRESHOLD = 80;
 var PROFILE_CACHE_TTL_MS = 5 * 60 * 1000;
 var HISTORY_CACHE_TTL_MS = 60 * 1000;
 var HISTORY_LOOKBACK_MS = 24 * 60 * 60 * 1000;
@@ -390,7 +392,7 @@ function normalizeScrobbleVerb(verb, progress) {
 	var resolvedVerb = String(verb || "");
 	var resolvedProgress = Number(progress || 0);
 
-	if (resolvedVerb === "pause" && resolvedProgress >= 80) {
+	if (resolvedVerb === "pause" && resolvedProgress >= WATCHED_PROGRESS_THRESHOLD) {
 		return "stop";
 	}
 
@@ -1855,7 +1857,92 @@ async function prepareScrobblePayload(mediaInfo) {
 	};
 }
 
-async function scrobble(verb, mediaInfo, progress) {
+// Turns a scrobble payload into a /sync/history body stamped with watchedAt.
+function historyPayload(payload, watchedAt) {
+	if (payload.movie) {
+		return {
+			movies: [{ ids: payload.movie.ids, watched_at: watchedAt }],
+		};
+	}
+	return {
+		shows: [
+			{
+				ids: payload.show.ids,
+				seasons: [
+					{
+						number: payload.episode.season,
+						episodes: [
+							{ number: payload.episode.number, watched_at: watchedAt },
+						],
+					},
+				],
+			},
+		],
+	};
+}
+
+function scrobbleHttpError(response, requestVerb, payload) {
+	log(
+		"Trakt scrobble HTTP " +
+			response.statusCode +
+			" verb=" +
+			requestVerb +
+			" payload=" +
+			summarizeBody(payload) +
+			" body=" +
+			(response.rawBody || summarizeBody(response.body)),
+	);
+	var error = new Error(
+		response.body.error_description ||
+			response.body.error ||
+			response.rawBody ||
+			"Trakt scrobble failed with status " + response.statusCode,
+	);
+	error.statusCode = response.statusCode;
+	error.responseBody = response.body;
+	error.responseRawBody = response.rawBody;
+	error.requestPayload = payload;
+	error.scrobbleVerb = requestVerb;
+	return error;
+}
+
+// The /scrobble endpoints always record "now". A replayed stop that counts as
+// watched goes to /sync/history instead so Trakt keeps the original time.
+async function addWatchedToHistory(payload, watchedAt, mediaInfo) {
+	var body = historyPayload(payload, watchedAt);
+	log(
+		"Adding " +
+			mediaIdentityLabel(mediaInfo) +
+			" to Trakt history watched_at=" +
+			watchedAt,
+	);
+	var response = await authedRequest("POST", "/sync/history", { body: body });
+
+	if (response.statusCode >= 400) {
+		throw scrobbleHttpError(response, "stop", body);
+	}
+
+	var added = (response.body && response.body.added) || {};
+	if (!Number(added.movies || 0) && !Number(added.episodes || 0)) {
+		return {
+			ok: false,
+			notFound: true,
+			body: response.body,
+		};
+	}
+
+	return {
+		ok: true,
+		verb: "stop",
+		action: "scrobble",
+		progress: payload.progress,
+		watchedAt: watchedAt,
+		body: response.body,
+	};
+}
+
+async function scrobble(verb, mediaInfo, progress, options) {
+	var watchedAt = options && options.watchedAt ? String(options.watchedAt) : "";
 	if (!hasCredentials()) {
 		return {
 			ok: false,
@@ -1919,6 +2006,13 @@ async function scrobble(verb, mediaInfo, progress) {
 	}
 	var response;
 	try {
+		if (
+			watchedAt &&
+			requestVerb === "stop" &&
+			payload.progress >= WATCHED_PROGRESS_THRESHOLD
+		) {
+			return await addWatchedToHistory(payload, watchedAt, mediaInfo);
+		}
 		response = await authedRequest(
 			"POST",
 			"/scrobble/" + requestVerb,
@@ -1954,28 +2048,7 @@ async function scrobble(verb, mediaInfo, progress) {
 	}
 
 	if (response.statusCode >= 400) {
-		log(
-			"Trakt scrobble HTTP " +
-				response.statusCode +
-				" verb=" +
-				requestVerb +
-				" payload=" +
-				summarizeBody(payload) +
-				" body=" +
-				(response.rawBody || summarizeBody(response.body)),
-		);
-		var error = new Error(
-			response.body.error_description ||
-				response.body.error ||
-				response.rawBody ||
-				"Trakt scrobble failed with status " + response.statusCode,
-		);
-		error.statusCode = response.statusCode;
-		error.responseBody = response.body;
-		error.responseRawBody = response.rawBody;
-		error.requestPayload = payload;
-		error.scrobbleVerb = requestVerb;
-		throw error;
+		throw scrobbleHttpError(response, requestVerb, payload);
 	}
 
 	return {

@@ -47,8 +47,8 @@ function makeFile(store) {
 
 function makeTrakt(handler) {
   return {
-    async scrobble(verb, mediaInfo, progress) {
-      return handler(verb, mediaInfo, progress);
+    async scrobble(verb, mediaInfo, progress, options) {
+      return handler(verb, mediaInfo, progress, options);
     }
   };
 }
@@ -126,15 +126,11 @@ async function run() {
   });
 
   // addToPendingQueue — verb handling
-  await test("addToPendingQueue accepts start verb", function() {
+  await test("addToPendingQueue does not queue start events", function() {
     const store = {};
     const q = loadFreshQueue(store);
     q.addToPendingQueue("start", movie, 10);
-    const items = readQueue(store);
-    assert.strictEqual(items.length, 1);
-    assert.strictEqual(items[0].verb, "start");
-    assert.strictEqual(items[0].progress, 10);
-    assert.deepStrictEqual(items[0].mediaInfo, movie);
+    assert.deepStrictEqual(readQueue(store), []);
   });
 
   await test("addToPendingQueue accepts pause verb", function() {
@@ -162,10 +158,9 @@ async function run() {
   await test("addToPendingQueue treats different verbs as separate entries", function() {
     const store = {};
     const q = loadFreshQueue(store);
-    q.addToPendingQueue("start", movie, 5);
     q.addToPendingQueue("pause", movie, 5);
     q.addToPendingQueue("stop", movie, 5);
-    assert.strictEqual(readQueue(store).length, 3);
+    assert.strictEqual(readQueue(store).length, 2);
   });
 
   // addToPendingQueue — id and deduplication
@@ -177,11 +172,11 @@ async function run() {
     assert.strictEqual(readQueue(store).length, 1);
   });
 
-  await test("addToPendingQueue deduplicates identical start scrobbles", function() {
+  await test("addToPendingQueue deduplicates identical pause scrobbles", function() {
     const store = {};
     const q = loadFreshQueue(store);
-    q.addToPendingQueue("start", movie, 10);
-    q.addToPendingQueue("start", movie, 10);
+    q.addToPendingQueue("pause", movie, 10);
+    q.addToPendingQueue("pause", movie, 10);
     assert.strictEqual(readQueue(store).length, 1);
   });
 
@@ -300,6 +295,37 @@ async function run() {
     assert.strictEqual(scrobbleCalls[0].verb, "stop");
     assert.deepStrictEqual(scrobbleCalls[0].info, episode);
     assert.strictEqual(scrobbleCalls[0].progress, 88);
+  });
+
+  await test("flushPendingScrobbles replays with the time the item was queued, not the flush time", async function() {
+    const store = {};
+    const seen = [];
+    const q = loadFreshQueue(store, function(verb, info, progress, options) {
+      seen.push(options && options.watchedAt);
+      return { ok: true, action: "scrobble" };
+    });
+    q.addToPendingQueue("stop", movie, 92);
+    const queued = readQueue(store);
+    queued[0].queuedAt = "2026-12-04T21:15:00.000Z";
+    store[QUEUE_PATH] = JSON.stringify(queued);
+    await q.flushPendingScrobbles();
+    assert.deepStrictEqual(seen, ["2026-12-04T21:15:00.000Z"]);
+  });
+
+  await test("flushPendingScrobbles drops start events left by older versions without calling Trakt", async function() {
+    const store = {};
+    const verbs = [];
+    const q = loadFreshQueue(store, function(verb) {
+      verbs.push(verb);
+      return { ok: true, action: "scrobble" };
+    });
+    store[QUEUE_PATH] = JSON.stringify([
+      { id: "start|old", verb: "start", mediaInfo: movie, progress: 2, queuedAt: "2026-12-04T20:00:00.000Z" },
+      { id: "stop|old", verb: "stop", mediaInfo: movie, progress: 95, queuedAt: "2026-12-04T21:40:00.000Z" }
+    ]);
+    await q.flushPendingScrobbles();
+    assert.deepStrictEqual(verbs, ["stop"]);
+    assert.deepStrictEqual(readQueue(store), []);
   });
 
   // flushPendingScrobbles — network error

@@ -81,7 +81,14 @@ function pendingQueueId(verb, mediaInfo, progress) {
   ].join("|");
 }
 
+// A start only tells Trakt "watching now". Replayed later it would show
+// something as playing that finished long ago, so it is never queued.
+function isStaleOnReplay(verb) {
+  return verb === "start";
+}
+
 function addToPendingQueue(verb, mediaInfo, progress) {
+  if (isStaleOnReplay(verb)) return;
   var id = pendingQueueId(verb, mediaInfo, progress);
   var items = loadPendingScrobbles();
   if (items.some(function(item) { return item.id === id; })) return;
@@ -119,10 +126,19 @@ async function flushPendingScrobbles() {
       var items = loadPendingScrobbles();
       if (!items.length) break;
       var item = items[0];
+      if (isStaleOnReplay(item.verb)) {
+        // Queued by an older version before starts stopped being queued.
+        log("Offline queue: dropping stale " + item.id);
+        removeFromPendingQueue(item.id);
+        continue;
+      }
       activeSyncId = item.id;
       log("Offline queue: replaying " + item.id);
       try {
-        var result = await runtime.trakt.scrobble(item.verb, item.mediaInfo, item.progress);
+        // queuedAt is when playback actually stopped; Trakt records the play at that time.
+        var result = await runtime.trakt.scrobble(item.verb, item.mediaInfo, item.progress, {
+          watchedAt: item.queuedAt
+        });
         if (result && result.ok) {
           var action = (result.action) ? String(result.action) : item.verb;
           log("Offline queue: replay succeeded for " + item.id + " (action=" + action + ")");
