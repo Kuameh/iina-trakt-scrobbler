@@ -578,6 +578,7 @@
     }
 
     .tabs {
+      position: relative;
       display: inline-flex;
       padding: 4px;
       border-radius: var(--radius-pill);
@@ -585,7 +586,22 @@
       border: 1px solid var(--line);
     }
 
+    /* The selected-tab pill is its own element so a View Transition can slide
+       it from one tab to the next. */
+    .tab-indicator {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      width: 0;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.12);
+      view-transition-name: tab-indicator;
+      pointer-events: none;
+    }
+
     .tab {
+      position: relative;
       min-height: 40px;
       padding: 0 18px;
       border-radius: var(--radius-pill);
@@ -595,8 +611,12 @@
     }
 
     .tab[aria-selected="true"] {
-      background: rgba(255, 255, 255, 0.12);
       color: var(--strong);
+    }
+
+    .tab:focus-visible {
+      border-radius: var(--radius-pill);
+      outline-offset: 2px;
     }
 
     .stage {
@@ -623,17 +643,52 @@
     .stage[data-shot="sidebar"] .bezel,
     .stage[data-shot="fix-match"] .bezel { width: 290px; }
 
+    /* Every switch moves the same way: the pill slides, the frame reshapes
+       when the shot's shape changes, and the shots slide in the direction of
+       the tab you picked. */
     ::view-transition-group(product-frame),
-    ::view-transition-group(product-shot) {
+    ::view-transition-group(product-shot),
+    ::view-transition-group(tab-indicator) {
       animation-duration: 520ms;
       animation-timing-function: var(--ease-out);
     }
 
     ::view-transition-old(product-shot),
     ::view-transition-new(product-shot) {
-      animation-duration: 320ms;
       height: 100%;
       object-fit: cover;
+    }
+
+    ::view-transition-old(product-shot) {
+      animation: shot-out 360ms var(--ease-out) both;
+    }
+
+    ::view-transition-new(product-shot) {
+      animation: shot-in 460ms var(--ease-out) both;
+    }
+
+    html {
+      --swap-out: -28px;
+      --swap-in: 28px;
+    }
+
+    html[data-swap="back"] {
+      --swap-out: 28px;
+      --swap-in: -28px;
+    }
+
+    @keyframes shot-out {
+      to {
+        opacity: 0;
+        transform: translateX(var(--swap-out));
+      }
+    }
+
+    @keyframes shot-in {
+      from {
+        opacity: 0;
+        transform: translateX(var(--swap-in));
+      }
     }
 
     .queue {
@@ -1228,6 +1283,7 @@
       <section class="story" aria-labelledby="story-shots">
         <div class="showcase reveal flight-sync">
           <div class="tabs flight-sync" role="tablist" aria-label="See it in action">
+            <span class="tab-indicator" aria-hidden="true"></span>
             <button class="tab" role="tab" aria-selected="true" data-shot="window">Window</button>
             <button class="tab" role="tab" aria-selected="false" data-shot="sidebar">Sidebar</button>
             <button class="tab" role="tab" aria-selected="false" data-shot="fix-match">Fix match</button>
@@ -1434,6 +1490,15 @@
       var stage = document.getElementById("stage");
       var stageImg = document.getElementById("stage-img");
       var tabs = document.querySelectorAll(".tab");
+      var indicator = document.querySelector(".tab-indicator");
+      var placeIndicator = function () {
+        var selected = document.querySelector('.tab[aria-selected="true"]');
+        indicator.style.left = selected.offsetLeft + "px";
+        indicator.style.width = selected.offsetWidth + "px";
+      };
+      if (document.fonts) document.fonts.ready.then(placeIndicator);
+      window.addEventListener("resize", placeIndicator);
+
       var showShot = function (key) {
         var shot = shots[key];
         stage.dataset.shot = key;
@@ -1444,6 +1509,7 @@
         tabs.forEach(function (tab) {
           tab.setAttribute("aria-selected", tab.dataset.shot === key ? "true" : "false");
         });
+        placeIndicator();
       };
       tabs.forEach(function (tab) {
         tab.addEventListener("click", function () {
@@ -1451,6 +1517,9 @@
           if (key === stage.dataset.shot || stage.classList.contains("is-awaiting")) return;
           // renderDrop: a different tab settles the offline list straight away.
           var apply = function () { showShot(key); renderDrop(); };
+          var order = ["window", "sidebar", "fix-match"];
+          document.documentElement.dataset.swap =
+            order.indexOf(key) > order.indexOf(stage.dataset.shot) ? "forward" : "back";
           if (document.startViewTransition && !reduceMotion) {
             document.startViewTransition(apply);
           } else {
