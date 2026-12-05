@@ -266,15 +266,21 @@
        twice, so moving it by half its width loops without a seam. */
     .wall {
       position: absolute;
-      inset: -120px -200px;
+      inset: -160px -200px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: flex-start;
       gap: 20px;
       transform: rotate(-6deg);
       opacity: 0.42;
-      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
-      mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+      -webkit-mask-image:
+        linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%),
+        linear-gradient(180deg, #000 0%, #000 50%, transparent 92%);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%),
+        linear-gradient(180deg, #000 0%, #000 50%, transparent 92%);
+      mask-composite: intersect;
     }
 
     .wall-row {
@@ -285,9 +291,14 @@
       will-change: transform;
     }
 
+    /* Slightly different speeds per row give the wall depth. */
     .wall-row:nth-child(1) { --row-duration: 120s; }
     .wall-row:nth-child(2) { --row-duration: 150s; margin-left: -100px; }
     .wall-row:nth-child(3) { --row-duration: 135s; }
+    .wall-row:nth-child(4) { --row-duration: 160s; margin-left: -60px; }
+    .wall-row:nth-child(5) { --row-duration: 125s; }
+    .wall-row:nth-child(6) { --row-duration: 145s; margin-left: -120px; }
+    .wall-row:nth-child(7) { --row-duration: 130s; }
 
     .wall-row img {
       width: 180px;
@@ -693,7 +704,18 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: var(--space-5);
+      padding-top: 100px;
       padding-bottom: 140px;
+    }
+
+    .bento .reveal {
+      transform: translateY(40px) scale(0.98);
+      transition-duration: 900ms;
+      transition-delay: calc(var(--i, 0) * 140ms);
+    }
+
+    .bento .reveal.is-in {
+      transform: none;
     }
 
     .card {
@@ -1089,6 +1111,7 @@
 
       .bento {
         gap: var(--space-3);
+        padding-top: 40px;
         padding-bottom: 56px;
       }
 
@@ -1172,9 +1195,13 @@
   <header class="hero" id="top">
     <div class="wall-clip" aria-hidden="true">
     <div class="wall">
-      <div class="wall-row" data-posters="slow-horses the-bear inception-2010 shogun-2024 severance past-lives-2023 game-changer-0 game-changer-1 game-changer-2"></div>
-      <div class="wall-row" data-posters="game-changer-2 severance the-bear past-lives-2023 slow-horses shogun-2024 inception-2010 game-changer-0 game-changer-1"></div>
-      <div class="wall-row" data-posters="inception-2010 game-changer-1 shogun-2024 severance game-changer-2 the-bear slow-horses past-lives-2023 game-changer-0"></div>
+      <div class="wall-row"></div>
+      <div class="wall-row"></div>
+      <div class="wall-row"></div>
+      <div class="wall-row"></div>
+      <div class="wall-row"></div>
+      <div class="wall-row"></div>
+      <div class="wall-row"></div>
     </div>
     </div>
 
@@ -1335,9 +1362,23 @@
     (function () {
       var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      // Poster wall: each row gets its posters twice so the pan loops seamlessly.
-      document.querySelectorAll(".wall-row").forEach(function (row) {
-        var names = row.dataset.posters.split(" ");
+      // Poster wall: every row draws from the same list, starting at a different
+      // point so neighbours don't match, and holds its posters twice so the pan
+      // loops seamlessly.
+      var POSTERS = [
+        "arcane", "slow-horses", "the-wild-robot-2024", "severance", "invincible",
+        "dune-part-two-2024", "the-bear", "spider-man-across-the-spider-verse-2023",
+        "shogun-2024", "blue-eye-samurai", "the-last-of-us", "game-changer-0",
+        "avatar-the-last-airbender", "oppenheimer-2023", "past-lives-2023", "castlevania",
+        "fallout", "the-boy-and-the-heron-2023", "inception-2010", "the-white-lotus",
+        "game-changer-1", "game-changer-2"
+      ];
+      var PER_ROW = 11;
+      document.querySelectorAll(".wall-row").forEach(function (row, r) {
+        var names = [];
+        for (var i = 0; i < PER_ROW; i++) {
+          names.push(POSTERS[(r * 7 + i * 2) % POSTERS.length]);
+        }
         names.concat(names).forEach(function (name) {
           var img = document.createElement("img");
           img.src = "images/posters/" + name + ".jpg";
