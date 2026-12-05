@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: ./scripts/test.sh
+
+  # After a merge to main: bump the version from commit prefixes (feat: minor,
+  # fix: patch), commit and tag it, build the plugin and publish a release.
+  # Pushes made with GITHUB_TOKEN don't start new workflow runs, so the
+  # release commit doesn't trigger another release.
+  release:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Work out the next version
+        id: version
+        run: |
+          echo "next=$(node scripts/next-version.js)" >> "$GITHUB_OUTPUT"
+          node scripts/next-version.js --notes > "$RUNNER_TEMP/notes.md"
+
+      - name: Nothing to release
+        if: steps.version.outputs.next == ''
+        run: echo "No feat or fix commits since the last release."
+
+      # Build before pushing anything, so a failed build leaves no orphan tag.
+      - name: Set the version and build the plugin
+        if: steps.version.outputs.next != ''
+        id: build
+        env:
+          VERSION: ${{ steps.version.outputs.next }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+        run: |
+          node scripts/set-version.js "$VERSION"
+          echo "package=$(./scripts/pack-release.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and tag the version
+        if: steps.version.outputs.next != ''
+        env:
+          VERSION: ${{ steps.version.outputs.next }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore: release $VERSION"
+          git tag "v$VERSION"
+          git push origin HEAD:main "v$VERSION"
+
+      - name: Publish the release
+        if: steps.version.outputs.next != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.next }}
+          PACKAGE: ${{ steps.build.outputs.package }}
+        run: gh release create "v$VERSION" "$PACKAGE" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"

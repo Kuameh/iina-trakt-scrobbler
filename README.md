@@ -56,11 +56,27 @@ Link it into IINA:
 /Applications/IINA.app/Contents/MacOS/iina-plugin link "$(pwd)/.build/traktina.iinaplugin"
 ```
 
-Build a release package:
+Run the tests:
+
+```bash
+./scripts/test.sh
+```
+
+Build a release package locally:
 
 ```bash
 ./scripts/pack-release.sh
 ```
+
+### Releases
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the tests on every pull request and push to `main`. After a merge to `main` it also releases, based on the commit messages since the last `vX.Y.Z` tag:
+
+- any `feat:` commit bumps the minor version (0.2.0 → 0.3.0)
+- otherwise any `fix:` commit bumps the patch version (0.2.0 → 0.2.1)
+- `docs:`, `chore:`, `test:`, `ci:` and other commits make no release
+
+A release writes the version into `Info.json` and `main.js`, commits it to `main` as `chore: release X.Y.Z`, tags it, builds the plugin with the `TRAKT_CLIENT_ID` repository secret, and publishes a GitHub release with the `.iinaplgz` attached. IINA picks it up from there.
 
 ## Notes
 
