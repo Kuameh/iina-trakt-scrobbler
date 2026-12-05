@@ -1,12 +1,12 @@
 {
   "name": "Traktina",
   "identifier": "io.github.kuameh.iinatraktscrobbler",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": {
     "name": "Ashiangmor Caleb"
   },
   "ghRepo": "Kuameh/traktina",
-  "ghVersion": "0.3.0",
+  "ghVersion": 301,
   "entry": "main.js",
   "description": "Trakt for IINA. Scrobbles local movies and episodes to Trakt.",
   "sidebarTab": {
