@@ -1,14 +1,14 @@
-# Trakt Scrobbler
+# Traktina
 
-Trakt Scrobbler is an IINA plugin that scrobbles local movies and episodes to Trakt. It parses file names with `guessit-js`, matches them on Trakt, and keeps track of playback as you watch.
+Trakt for IINA. Traktina is an IINA plugin that scrobbles local movies and episodes to Trakt. It parses file names with `guessit-js`, matches them on Trakt, and keeps track of playback as you watch.
 
 ## Install
 
 The best way to install it is from IINA itself.
 
 - Open `Plugins` in IINA, choose `Install from GitHub`
-- Paste `i3p9/iina-trakt-scrobbler`, and install it
-- Restart IINA, and you should see the Trakt Scrobbler sidebar in the sidebar list. Click it, and follow the instructions to authenticate with Trakt.
+- Paste `Kuameh/traktina`, and install it
+- Restart IINA, and you should see the Trakt sidebar in the sidebar list. Click it, and follow the instructions to authenticate with Trakt.
 - Keyboard shortcut for trakt sidebar: `⌘+T`
   That is also the best way to get future updates.
 
@@ -34,6 +34,15 @@ If you prefer, you can also download the `.iinaplgz` package from GitHub Release
 
 ## Development
 
+Traktina signs in through its own Trakt API app. Create one at [trakt.tv/oauth/applications](https://trakt.tv/oauth/applications) with the redirect URI `urn:ietf:wg:oauth:2.0:oob`, then put its keys in a local file that git ignores:
+
+```bash
+cp trakt-keys.example.json trakt-keys.local.json
+# fill in client_id and client_secret
+```
+
+The build scripts write the keys into the staged plugin only. Without the file the plugin still builds, and you can enter keys in the plugin preferences instead. `pack-release.sh` refuses to package without them.
+
 Stage the plugin for local testing:
 
 ```bash
@@ -43,7 +52,7 @@ Stage the plugin for local testing:
 Link it into IINA:
 
 ```bash
-/Applications/IINA.app/Contents/MacOS/iina-plugin link "$(pwd)/.build/iina-trakt-scrobbler.iinaplugin"
+/Applications/IINA.app/Contents/MacOS/iina-plugin link "$(pwd)/.build/traktina.iinaplugin"
 ```
 
 Build a release package:
@@ -57,8 +66,14 @@ Build a release package:
 - Tokens are stored in the macOS keychain when possible, with an `@data` fallback during development.
 - Search results are cached in `@data/trakt-cache.json`.
 - Debug logs are written to `@data/debug.log`.
-- Log file location in disk (for debugging): `"$HOME/Library/Application Support/com.colliderli.iina/plugins/.data/io.github.fahim.iinatraktscrobbler/debug.log"`
+- Log file location in disk (for debugging): `"$HOME/Library/Application Support/com.colliderli.iina/plugins/.data/io.github.kuameh.iinatraktscrobbler/debug.log"`
+
+## Trakt notice
+
+Traktina (Trakt for IINA) uses Trakt but is not endorsed or certified by Trakt.
+
+See [PRIVACY.md](PRIVACY.md) for what the plugin sends to Trakt and what stays on your Mac.
 
 ## Acknowledgements
 
-Inspired by [trakt-scrobbler](https://github.com/iamkroot/trakt-scrobbler)
+Forked from [i3p9/iina-trakt-scrobbler](https://github.com/i3p9/iina-trakt-scrobbler) by Fahim. Inspired by [trakt-scrobbler](https://github.com/iamkroot/trakt-scrobbler)
