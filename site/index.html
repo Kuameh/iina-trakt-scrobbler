@@ -4,16 +4,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Traktina · Trakt for IINA</title>
-  <meta name="description" content="Traktina is a free, open-source IINA plugin that scrobbles your movies and episodes to Trakt as you watch, even offline.">
+  <title>Traktina: Trakt scrobbler for IINA on Mac</title>
+  <meta name="description" content="Traktina is a free, open-source IINA plugin that scrobbles your movies and episodes to Trakt as you watch on your Mac, and syncs plays you watched offline with the time you watched them.">
+  <link rel="canonical" href="https://kuameh.github.io/traktina/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0A0A0B">
-  <meta property="og:title" content="Traktina · Trakt for IINA">
-  <meta property="og:description" content="Your watch history fills itself in. A free IINA plugin that keeps Trakt up to date as you watch, even offline.">
+  <meta name="color-scheme" content="dark">
+  <meta name="application-name" content="Traktina">
+
+  <!-- Open Graph: how the link looks when shared -->
+  <meta property="og:site_name" content="Traktina">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
   <meta property="og:url" content="https://kuameh.github.io/traktina/">
+  <meta property="og:title" content="Traktina: Trakt for IINA">
+  <meta property="og:description" content="Your watch history fills itself in. A free IINA plugin that keeps Trakt up to date as you watch, even offline.">
   <meta property="og:image" content="https://kuameh.github.io/traktina/images/og.jpg">
+  <meta property="og:image:secure_url" content="https://kuameh.github.io/traktina/images/og.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Traktina: the headline Your watch history fills itself in, beside the Traktina sidebar playing Severance, over a wall of film and TV posters.">
+
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/png" href="images/favicon.png">
+  <meta name="twitter:title" content="Traktina: Trakt for IINA">
+  <meta name="twitter:description" content="Your watch history fills itself in. A free IINA plugin that keeps Trakt up to date as you watch, even offline.">
+  <meta name="twitter:image" content="https://kuameh.github.io/traktina/images/og.jpg">
+  <meta name="twitter:image:alt" content="Traktina: the headline Your watch history fills itself in, beside the Traktina sidebar playing Severance, over a wall of film and TV posters.">
+
+  <link rel="icon" type="image/png" sizes="32x32" href="images/icon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="images/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/icon-180.png">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preload" as="image" href="images/sidebar.jpg" fetchpriority="high">
+
+  <!-- Structured data: lets search engines describe Traktina as free macOS software -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Traktina",
+    "alternateName": "Trakt for IINA",
+    "description": "A free, open-source IINA plugin that scrobbles your movies and episodes to Trakt as you watch, and syncs plays you watched offline with the time you watched them.",
+    "url": "https://kuameh.github.io/traktina/",
+    "applicationCategory": "MultimediaApplication",
+    "applicationSubCategory": "IINA plugin",
+    "operatingSystem": "macOS",
+    "softwareRequirements": "IINA",
+    "downloadUrl": "https://github.com/Kuameh/traktina/releases/latest",
+    "installUrl": "https://github.com/Kuameh/traktina",
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "image": "https://kuameh.github.io/traktina/images/og.jpg",
+    "screenshot": [
+      "https://kuameh.github.io/traktina/images/sidebar.jpg",
+      "https://kuameh.github.io/traktina/images/window.jpg",
+      "https://kuameh.github.io/traktina/images/fix-match.jpg"
+    ],
+    "featureList": [
+      "Automatic Trakt scrobbling while you watch in IINA",
+      "Offline plays sync later with the time you watched",
+      "Optional wait before tracking, so skipped episodes never reach Trakt",
+      "Fix a wrong match by picking the right poster",
+      "Sidebar and window with artwork and recently watched"
+    ],
+    "author": { "@type": "Person", "name": "Kuameh", "url": "https://github.com/Kuameh" },
+    "codeRepository": "https://github.com/Kuameh/traktina"
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Geist:wght@400;600&family=Geist+Mono&display=swap" rel="stylesheet">
@@ -26,7 +85,7 @@
       --text: #EDEDED;
       --strong: #FFFFFF;
       --muted: rgba(255, 255, 255, 0.65);
-      --faint: rgba(255, 255, 255, 0.45);
+      --faint: rgba(255, 255, 255, 0.5);
       --line: rgba(255, 255, 255, 0.1);
       --glass: rgba(20, 20, 22, 0.75);
       --amber: #FFB547;
@@ -494,6 +553,19 @@
       visibility: hidden;
     }
 
+    .has-flight .showcase .tabs {
+      opacity: 0;
+      translate: 0 8px;
+      pointer-events: none;
+      transition: opacity 300ms var(--ease-out), translate 300ms var(--ease-out);
+    }
+
+    .has-flight .showcase .tabs.is-ready {
+      opacity: 1;
+      translate: 0 0;
+      pointer-events: auto;
+    }
+
     /* Text beside the landing frame follows the flight's scroll progress
        instead of the timed reveal. */
     .has-flight .flight-sync {
@@ -578,6 +650,7 @@
     }
 
     .tabs {
+      position: relative;
       display: inline-flex;
       padding: 4px;
       border-radius: var(--radius-pill);
@@ -585,7 +658,22 @@
       border: 1px solid var(--line);
     }
 
+    /* The selected-tab pill is its own element so a View Transition can slide
+       it from one tab to the next. */
+    .tab-indicator {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      width: 0;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.12);
+      view-transition-name: tab-indicator;
+      pointer-events: none;
+    }
+
     .tab {
+      position: relative;
       min-height: 40px;
       padding: 0 18px;
       border-radius: var(--radius-pill);
@@ -595,8 +683,12 @@
     }
 
     .tab[aria-selected="true"] {
-      background: rgba(255, 255, 255, 0.12);
       color: var(--strong);
+    }
+
+    .tab:focus-visible {
+      border-radius: var(--radius-pill);
+      outline-offset: 2px;
     }
 
     .stage {
@@ -623,17 +715,52 @@
     .stage[data-shot="sidebar"] .bezel,
     .stage[data-shot="fix-match"] .bezel { width: 290px; }
 
+    /* Every switch moves the same way: the pill slides, the frame reshapes
+       when the shot's shape changes, and the shots slide in the direction of
+       the tab you picked. */
     ::view-transition-group(product-frame),
-    ::view-transition-group(product-shot) {
+    ::view-transition-group(product-shot),
+    ::view-transition-group(tab-indicator) {
       animation-duration: 520ms;
       animation-timing-function: var(--ease-out);
     }
 
     ::view-transition-old(product-shot),
     ::view-transition-new(product-shot) {
-      animation-duration: 320ms;
       height: 100%;
       object-fit: cover;
+    }
+
+    ::view-transition-old(product-shot) {
+      animation: shot-out 360ms var(--ease-out) both;
+    }
+
+    ::view-transition-new(product-shot) {
+      animation: shot-in 460ms var(--ease-out) both;
+    }
+
+    html {
+      --swap-out: -28px;
+      --swap-in: 28px;
+    }
+
+    html[data-swap="back"] {
+      --swap-out: 28px;
+      --swap-in: -28px;
+    }
+
+    @keyframes shot-out {
+      to {
+        opacity: 0;
+        transform: translateX(var(--swap-out));
+      }
+    }
+
+    @keyframes shot-in {
+      from {
+        opacity: 0;
+        transform: translateX(var(--swap-in));
+      }
     }
 
     .queue {
@@ -1216,7 +1343,7 @@
         </div>
       </div>
       <div class="bezel hero-shot enter">
-        <img src="images/sidebar.jpg" width="720" height="1560" alt="The Traktina sidebar in IINA: Severance playing, with its Trakt status, a watch waiting to sync and recently watched posters.">
+        <img src="images/sidebar.jpg" width="720" height="1560" fetchpriority="high" alt="The Traktina sidebar in IINA: Severance playing, with its Trakt status, a watch waiting to sync and recently watched posters.">
       </div>
     </div>
   </header>
@@ -1227,14 +1354,15 @@
 
       <section class="story" aria-labelledby="story-shots">
         <div class="showcase reveal flight-sync">
-          <div class="tabs flight-sync" role="tablist" aria-label="See it in action">
+          <div class="tabs" role="tablist" aria-label="See it in action">
+            <span class="tab-indicator" aria-hidden="true"></span>
             <button class="tab" role="tab" aria-selected="true" data-shot="window">Window</button>
             <button class="tab" role="tab" aria-selected="false" data-shot="sidebar">Sidebar</button>
             <button class="tab" role="tab" aria-selected="false" data-shot="fix-match">Fix match</button>
           </div>
           <div class="stage flight-sync" id="stage" data-shot="window">
             <div class="bezel">
-              <img id="stage-img" src="images/window.jpg" width="1800" height="1640" alt="The Traktina window: artwork across the top, recently watched posters, the sync queue and Preferences.">
+              <img id="stage-img" src="images/window.jpg" width="1800" height="1640" loading="lazy" decoding="async" alt="The Traktina window: artwork across the top, recently watched posters, the sync queue and Preferences.">
             </div>
           </div>
         </div>
@@ -1253,29 +1381,29 @@
         </div>
         <div class="queue reveal flight-sync" style="--i:1">
           <div class="queue-item is-waiting">
-            <img class="queue-poster" src="images/posters/slow-horses.jpg" width="360" height="540" alt="">
+            <img class="queue-poster" loading="lazy" decoding="async" src="images/posters/slow-horses.jpg" width="360" height="540" alt="">
             <div class="queue-text flight-sync">
               <p class="queue-title">Slow Horses · S4 E3</p>
               <p class="queue-sub">Watched offline · will be recorded at 2:05 PM</p>
             </div>
-            <span class="dot" aria-label="Waiting to sync"></span>
+            <span class="dot" role="img" aria-label="Waiting to sync"></span>
           </div>
           <div class="queue-item">
-            <img class="queue-poster" src="images/posters/the-bear.jpg" width="360" height="540" alt="">
+            <img class="queue-poster" loading="lazy" decoding="async" src="images/posters/the-bear.jpg" width="360" height="540" alt="">
             <div class="queue-text flight-sync">
               <p class="queue-title">The Bear · S3 E2</p>
               <p class="queue-sub">Synced · recorded at 7:48 PM yesterday</p>
             </div>
           </div>
           <div class="queue-item">
-            <img class="queue-poster" src="images/posters/inception-2010.jpg" width="360" height="540" alt="">
+            <img class="queue-poster" loading="lazy" decoding="async" src="images/posters/inception-2010.jpg" width="360" height="540" alt="">
             <div class="queue-text flight-sync">
               <p class="queue-title">Inception (2010)</p>
               <p class="queue-sub">Synced · recorded at 9:40 PM yesterday</p>
             </div>
           </div>
           <div class="queue-item">
-            <img class="queue-poster" src="images/posters/shogun-2024.jpg" width="360" height="540" alt="">
+            <img class="queue-poster" loading="lazy" decoding="async" src="images/posters/shogun-2024.jpg" width="360" height="540" alt="">
             <div class="queue-text flight-sync">
               <p class="queue-title">Shōgun · S1 E4</p>
               <p class="queue-sub">Synced · recorded at 10:12 PM yesterday</p>
@@ -1302,9 +1430,9 @@
           <p>Three shows called Game Changer? Pick the one you're watching.</p>
         </div>
         <div class="picks">
-          <img class="picked" src="images/posters/game-changer-0.jpg" width="360" height="540" alt="Game Changer (2019), chosen">
-          <img src="images/posters/game-changer-1.jpg" width="360" height="540" alt="Game Changer Animated (2024)">
-          <img src="images/posters/game-changer-2.jpg" width="360" height="540" alt="Game Changer Lovers (2023)">
+          <img class="picked" loading="lazy" decoding="async" src="images/posters/game-changer-0.jpg" width="360" height="540" alt="Game Changer (2019), chosen">
+          <img src="images/posters/game-changer-1.jpg" width="360" height="540" loading="lazy" decoding="async" alt="Game Changer Animated (2024)">
+          <img src="images/posters/game-changer-2.jpg" width="360" height="540" loading="lazy" decoding="async" alt="Game Changer Lovers (2023)">
         </div>
       </article>
       <article class="card reveal" style="--i:2">
@@ -1434,6 +1562,15 @@
       var stage = document.getElementById("stage");
       var stageImg = document.getElementById("stage-img");
       var tabs = document.querySelectorAll(".tab");
+      var indicator = document.querySelector(".tab-indicator");
+      var placeIndicator = function () {
+        var selected = document.querySelector('.tab[aria-selected="true"]');
+        indicator.style.left = selected.offsetLeft + "px";
+        indicator.style.width = selected.offsetWidth + "px";
+      };
+      if (document.fonts) document.fonts.ready.then(placeIndicator);
+      window.addEventListener("resize", placeIndicator);
+
       var showShot = function (key) {
         var shot = shots[key];
         stage.dataset.shot = key;
@@ -1444,6 +1581,7 @@
         tabs.forEach(function (tab) {
           tab.setAttribute("aria-selected", tab.dataset.shot === key ? "true" : "false");
         });
+        placeIndicator();
       };
       tabs.forEach(function (tab) {
         tab.addEventListener("click", function () {
@@ -1451,6 +1589,9 @@
           if (key === stage.dataset.shot || stage.classList.contains("is-awaiting")) return;
           // renderDrop: a different tab settles the offline list straight away.
           var apply = function () { showShot(key); renderDrop(); };
+          var order = ["window", "sidebar", "fix-match"];
+          document.documentElement.dataset.swap =
+            order.indexOf(key) > order.indexOf(stage.dataset.shot) ? "forward" : "back";
           if (document.startViewTransition && !reduceMotion) {
             document.startViewTransition(apply);
           } else {
@@ -1479,9 +1620,11 @@
         { el: stage, from: 0.45, to: 0.9, still: true },
         { el: storyCopy.querySelector(".eyebrow"), from: 0.6, to: 0.88 },
         { el: storyCopy.querySelector(".story-title"), from: 0.66, to: 0.94 },
-        { el: storyCopy.querySelector(".lede"), from: 0.72, to: 1 },
-        { el: document.querySelector(".showcase .tabs"), from: 0.8, to: 1 }
+        { el: storyCopy.querySelector(".lede"), from: 0.72, to: 1 }
       ];
+      // The tabs only work once the frame has landed, so they stay hidden
+      // until then and fade in on landing.
+      var tabBar = document.querySelector(".showcase .tabs");
       var wide = window.matchMedia("(min-width: 1241px)");
       var flight = null;
       var flightQueued = false;
@@ -1638,6 +1781,7 @@
           if (!item.still) item.el.style.translate = "0 " + (16 * (1 - t)).toFixed(1) + "px";
         });
         flyer.style.visibility = landed ? "hidden" : "";
+        tabBar.classList.toggle("is-ready", landed);
         stage.classList.toggle("is-awaiting", !landed);
         if (!landed && stage.dataset.shot !== "window") showShot("window");
         renderDrop();
