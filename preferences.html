@@ -165,6 +165,27 @@
   </div>
 
   <div class="pref-section">
+    <h3>Tracking</h3>
+    <label class="check-row">
+      <input type="radio" name="tracking_mode" value="immediate" data-pref-key="tracking_mode" />
+      <span>Track immediately</span>
+    </label>
+    <label class="check-row">
+      <input type="radio" name="tracking_mode" value="delayed" data-pref-key="tracking_mode" />
+      <span>Track after a wait</span>
+    </label>
+    <p class="small secondary pref-help">
+      With a wait, nothing is sent to Trakt until the video reaches whichever of these comes first. Skip past a video before then and Trakt never hears about it.
+    </p>
+    <div class="field-grid">
+      <label for="tracking-delay-seconds">Seconds in</label>
+      <input id="tracking-delay-seconds" type="number" min="0" step="1" data-type="int" data-pref-key="tracking_delay_seconds" />
+      <label for="tracking-delay-percent">Percent of video</label>
+      <input id="tracking-delay-percent" type="number" min="0" max="100" step="1" data-type="int" data-pref-key="tracking_delay_percent" />
+    </div>
+  </div>
+
+  <div class="pref-section">
     <h3>Notifications</h3>
     <label class="check-row">
       <input type="checkbox" data-type="bool" data-pref-key="status_osd" />

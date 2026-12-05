@@ -171,4 +171,25 @@ test("does not treat ordinary seeks as end-of-file rollover", function() {
   assert.strictEqual(monitor.shouldIgnoreEndRollover(midPlayback, resetToZero), false);
 });
 
+test("tracks straight away unless the mode is delayed", function() {
+  const snap = { position: 0, progress: 0 };
+  assert.strictEqual(monitor.reachedTrackingDelay(snap, {}), true);
+  assert.strictEqual(monitor.reachedTrackingDelay(snap, { trackingMode: "immediate" }), true);
+});
+
+test("delayed tracking waits for the seconds or percent, whichever comes first", function() {
+  const config = { trackingMode: "delayed", trackingDelaySeconds: 90, trackingDelayPercent: 5 };
+  // 20-minute episode: 5% is 60s, so it starts at 60s.
+  assert.strictEqual(monitor.reachedTrackingDelay({ position: 59, progress: 4.92 }, config), false);
+  assert.strictEqual(monitor.reachedTrackingDelay({ position: 60, progress: 5 }, config), true);
+  // 2-hour movie: 90s comes before 5% (6 minutes).
+  assert.strictEqual(monitor.reachedTrackingDelay({ position: 89, progress: 1.24 }, config), false);
+  assert.strictEqual(monitor.reachedTrackingDelay({ position: 90, progress: 1.25 }, config), true);
+});
+
+test("delayed tracking counts a seek past the wait", function() {
+  const config = { trackingMode: "delayed", trackingDelaySeconds: 90, trackingDelayPercent: 5 };
+  assert.strictEqual(monitor.reachedTrackingDelay({ position: 600, progress: 50 }, config), true);
+});
+
 console.log("monitor state tests passed");

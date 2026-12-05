@@ -21,6 +21,7 @@ If you prefer, you can also download the `.iinaplgz` package from GitHub Release
 - Automatic Trakt matching
 - `start`, `pause`, and `stop` scrobbling
 - Preview and fast-pause guards
+- Optional wait before tracking (seconds in or percent of the video, whichever comes first), so videos you skip past early never reach Trakt
 - Live sidebar with auth, playback, and scrobble status
 
 <img width="364" height="458" alt="image" src="https://github.com/user-attachments/assets/eecc409f-08e8-402d-9bca-dbe22c046453" />
