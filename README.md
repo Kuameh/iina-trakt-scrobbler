@@ -76,7 +76,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs the tests on every pull request
 - otherwise any `fix:` commit bumps the patch version (0.2.0 → 0.2.1)
 - `docs:`, `chore:`, `test:`, `ci:` and other commits make no release
 
-A release writes the version into `Info.json` and `main.js`, commits it to `main` as `chore: release X.Y.Z`, tags it, builds the plugin with the `TRAKT_CLIENT_ID` repository secret, and publishes a GitHub release with the `.iinaplgz` attached. IINA picks it up from there.
+A release writes the version into `Info.json` (plus `ghVersion`, a whole number IINA uses to detect updates: 0.3.1 → 301) and `main.js`, commits it to `main` as `chore: release X.Y.Z`, tags it, builds the plugin with the `TRAKT_CLIENT_ID` repository secret, and publishes a GitHub release with the `.iinaplgz` attached. IINA picks it up from there.
 
 ## Notes
 

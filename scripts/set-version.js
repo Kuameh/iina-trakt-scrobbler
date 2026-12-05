@@ -1,5 +1,7 @@
-// Writes a release version into Info.json (version and ghVersion, which IINA
-// compares with the latest GitHub release) and main.js (shown in the sidebar).
+// Writes a release version into Info.json and main.js (shown in the sidebar).
+// IINA only offers an update when ghVersion in Info.json on main is a whole
+// number higher than the installed one, so it is derived from the version:
+// 0.3.1 becomes 301, 1.2.0 becomes 10200.
 const fs = require("fs");
 const path = require("path");
 
@@ -21,5 +23,11 @@ function rewrite(file, pattern, replacement) {
 }
 
 rewrite("Info.json", /"version": "[^"]*"/, '"version": "' + version + '"');
-rewrite("Info.json", /"ghVersion": "[^"]*"/, '"ghVersion": "' + version + '"');
+const [major, minor, patch] = version.split(".").map(Number);
+if (minor > 99 || patch > 99) {
+  throw new Error("ghVersion needs minor and patch below 100, got " + version);
+}
+const ghVersion = major * 10000 + minor * 100 + patch;
+
+rewrite("Info.json", /"ghVersion": ("[^"]*"|\d+)/, '"ghVersion": ' + ghVersion);
 rewrite("main.js", /var PLUGIN_VERSION = "[^"]*";/, 'var PLUGIN_VERSION = "' + version + '";');
