@@ -250,7 +250,8 @@
     .hero {
       position: relative;
       z-index: 2;
-      min-height: 900px;
+      min-height: max(100vh, 760px);
+      min-height: max(100svh, 760px);
       isolation: isolate;
     }
 
@@ -325,13 +326,14 @@
     }
 
     .hero-inner {
-      min-height: 900px;
+      min-height: max(100vh, 760px);
+      min-height: max(100svh, 760px);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: var(--space-12);
-      padding-top: 120px;
-      padding-bottom: 80px;
+      padding-top: 104px;
+      padding-bottom: 64px;
     }
 
     .hero-copy {
@@ -448,6 +450,36 @@
     }
 
     .stage.is-awaiting .bezel {
+      visibility: hidden;
+    }
+
+    /* After the window lands, its Recently watched posters lift off and drop
+       into the offline list. Sockets mark the empty slots they leave. */
+    .thumb,
+    .socket {
+      display: none;
+      position: absolute;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .has-flight .thumb,
+    .has-flight .socket {
+      display: block;
+    }
+
+    .thumb {
+      object-fit: cover;
+      transform-origin: 0 0;
+      will-change: translate, scale;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, var(--thumb-shadow, 0));
+    }
+
+    .socket {
+      background: #1E1E21;
+    }
+
+    .queue.is-awaiting .queue-poster {
       visibility: hidden;
     }
 
@@ -594,7 +626,7 @@
     }
 
     .queue {
-      height: 440px;
+      height: 480px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -609,7 +641,7 @@
       display: flex;
       align-items: center;
       gap: var(--space-4);
-      padding: 16px 20px;
+      padding: 12px 20px;
       border-radius: 16px;
       background: rgba(255, 255, 255, 0.03);
     }
@@ -1164,7 +1196,7 @@
 
   <main>
     <div class="wrap stories" id="features">
-      <h2 class="display section-title reveal"><span>Press play.</span> <span>Traktina handles the rest.</span></h2>
+      <h2 class="display section-title reveal flight-sync"><span>Press play.</span> <span>Traktina handles the rest.</span></h2>
 
       <section class="story" aria-labelledby="story-shots">
         <div class="showcase reveal">
@@ -1173,7 +1205,7 @@
             <button class="tab" role="tab" aria-selected="false" data-shot="sidebar">Sidebar</button>
             <button class="tab" role="tab" aria-selected="false" data-shot="fix-match">Fix match</button>
           </div>
-          <div class="stage" id="stage" data-shot="window">
+          <div class="stage flight-sync" id="stage" data-shot="window">
             <div class="bezel">
               <img id="stage-img" src="images/window.jpg" width="1800" height="1640" alt="The Traktina window: artwork across the top, recently watched posters, the sync queue and Preferences.">
             </div>
@@ -1188,31 +1220,38 @@
 
       <section class="story flip" aria-labelledby="story-offline">
         <div class="story-copy reveal">
-          <p class="eyebrow">Works offline</p>
-          <h3 class="display story-title" id="story-offline">Watched it offline? It still counts.</h3>
-          <p class="lede">On a plane or a bad connection, Traktina keeps each play and sends it when you're back, stamped with the time you actually watched.</p>
+          <p class="eyebrow flight-sync">Works offline</p>
+          <h3 class="display story-title flight-sync" id="story-offline">Watched it offline? It still counts.</h3>
+          <p class="lede flight-sync">On a plane or a bad connection, Traktina keeps each play and sends it when you're back, stamped with the time you actually watched.</p>
         </div>
-        <div class="queue reveal" style="--i:1">
+        <div class="queue reveal flight-sync" style="--i:1">
           <div class="queue-item is-waiting">
-            <img src="images/posters/past-lives-2023.jpg" width="360" height="540" alt="">
-            <div class="queue-text">
-              <p class="queue-title">Past Lives (2023)</p>
+            <img class="queue-poster" src="images/posters/slow-horses.jpg" width="360" height="540" alt="">
+            <div class="queue-text flight-sync">
+              <p class="queue-title">Slow Horses · S4 E3</p>
               <p class="queue-sub">Watched offline · will be recorded at 2:05 PM</p>
             </div>
             <span class="dot" aria-label="Waiting to sync"></span>
           </div>
           <div class="queue-item">
-            <img src="images/posters/shogun-2024.jpg" width="360" height="540" alt="">
-            <div class="queue-text">
-              <p class="queue-title">Shōgun · S1 E4</p>
-              <p class="queue-sub">Synced · recorded at 10:12 PM yesterday</p>
+            <img class="queue-poster" src="images/posters/the-bear.jpg" width="360" height="540" alt="">
+            <div class="queue-text flight-sync">
+              <p class="queue-title">The Bear · S3 E2</p>
+              <p class="queue-sub">Synced · recorded at 7:48 PM yesterday</p>
             </div>
           </div>
           <div class="queue-item">
-            <img src="images/posters/the-bear.jpg" width="360" height="540" alt="">
-            <div class="queue-text">
-              <p class="queue-title">The Bear · S3 E2</p>
-              <p class="queue-sub">Synced · recorded at 7:48 PM yesterday</p>
+            <img class="queue-poster" src="images/posters/inception-2010.jpg" width="360" height="540" alt="">
+            <div class="queue-text flight-sync">
+              <p class="queue-title">Inception (2010)</p>
+              <p class="queue-sub">Synced · recorded at 9:40 PM yesterday</p>
+            </div>
+          </div>
+          <div class="queue-item">
+            <img class="queue-poster" src="images/posters/shogun-2024.jpg" width="360" height="540" alt="">
+            <div class="queue-text flight-sync">
+              <p class="queue-title">Shōgun · S1 E4</p>
+              <p class="queue-sub">Synced · recorded at 10:12 PM yesterday</p>
             </div>
           </div>
         </div>
@@ -1389,7 +1428,12 @@
       var storyCopy = document.querySelector(".story .story-copy");
       // Each fades in over its own slice of the flight: label, heading,
       // paragraph, then the tabs once the frame has nearly arrived.
+      // The section headline leads, then the card the frame lands on (opacity
+      // only: it is the landing target, so it must not move).
+      var sectionTitle = document.querySelector(".section-title");
       var synced = [
+        { el: sectionTitle, from: 0.25, to: 0.55 },
+        { el: stage, from: 0.45, to: 0.9, still: true },
         { el: storyCopy.querySelector(".eyebrow"), from: 0.6, to: 0.88 },
         { el: storyCopy.querySelector(".story-title"), from: 0.66, to: 0.94 },
         { el: storyCopy.querySelector(".lede"), from: 0.72, to: 1 },
@@ -1421,6 +1465,103 @@
         };
         flyer.style.left = flight.x + "px";
         flyer.style.top = flight.y + "px";
+        measureDrop();
+      };
+
+      // Second leg: the window's Recently watched posters (where they sit in the
+      // 900x820 screenshot) drop into the offline list's rows.
+      var THUMB_SPOTS = [
+        { src: "images/posters/slow-horses.jpg", x: 32 },
+        { src: "images/posters/the-bear.jpg", x: 136 },
+        { src: "images/posters/inception-2010.jpg", x: 240 },
+        { src: "images/posters/shogun-2024.jpg", x: 344 }
+      ];
+      var SHOT_WIDTH = 900;
+      var queue = document.querySelector(".queue");
+      var queuePosters = queue.querySelectorAll(".queue-poster");
+      var offlineCopy = document.querySelector(".story.flip .story-copy");
+      var thumbs = THUMB_SPOTS.map(function (spot) {
+        var socket = document.createElement("div");
+        socket.className = "socket";
+        socket.setAttribute("aria-hidden", "true");
+        var img = document.createElement("img");
+        img.className = "thumb";
+        img.src = spot.src;
+        img.alt = "";
+        img.setAttribute("aria-hidden", "true");
+        document.body.appendChild(socket);
+        document.body.appendChild(img);
+        return { spot: spot, socket: socket, img: img };
+      });
+      var drop = null;
+
+      var measureDrop = function () {
+        var shot = stageImg.getBoundingClientRect();
+        var ratio = shot.width / SHOT_WIDTH;
+        var queueBox = queue.getBoundingClientRect();
+        drop = {
+          start: flight.end,
+          end: Math.max(flight.end + 1, queueBox.top + window.scrollY - (window.innerHeight - queueBox.height) / 2),
+          items: thumbs.map(function (thumb, i) {
+            var target = queuePosters[i].getBoundingClientRect();
+            var from = {
+              x: shot.left + window.scrollX + thumb.spot.x * ratio,
+              y: shot.top + window.scrollY + 372 * ratio,
+              w: 92 * ratio,
+              h: 138 * ratio
+            };
+            [thumb.socket, thumb.img].forEach(function (el) {
+              el.style.left = from.x + "px";
+              el.style.top = from.y + "px";
+              el.style.width = from.w + "px";
+              el.style.height = from.h + "px";
+              el.style.borderRadius = (6 * ratio) + "px";
+            });
+            return {
+              dx: target.left + window.scrollX - from.x,
+              dy: target.top + window.scrollY - from.y,
+              scale: target.width / from.w
+            };
+          })
+        };
+        drop.copy = [
+          { el: offlineCopy.querySelector(".eyebrow"), from: 0.1, to: 0.45 },
+          { el: offlineCopy.querySelector(".story-title"), from: 0.16, to: 0.52 },
+          { el: offlineCopy.querySelector(".lede"), from: 0.22, to: 0.6 },
+          { el: queue, from: 0.15, to: 0.55, still: true }
+        ];
+      };
+
+      var renderDrop = function () {
+        if (!drop) return;
+        var progress = Math.min(1, Math.max(0, (window.scrollY - drop.start) / (drop.end - drop.start)));
+        var span = function (from, to) {
+          return easeInOutCubic(Math.min(1, Math.max(0, (progress - from) / (to - from))));
+        };
+        var lifted = progress > 0;
+        var landed = progress >= 1;
+        if (lifted && !landed && stage.dataset.shot !== "window") showShot("window");
+        drop.items.forEach(function (item, i) {
+          var thumb = thumbs[i];
+          var lead = i * 0.08;
+          var down = span(lead, 0.72 + lead);
+          var across = span(lead + 0.1, 0.8 + lead);
+          thumb.img.style.translate = (item.dx * across) + "px " + (item.dy * down) + "px";
+          thumb.img.style.scale = String(1 + (item.scale - 1) * across);
+          thumb.img.style.setProperty("--thumb-shadow", (Math.sin(Math.PI * down) * 0.55).toFixed(3));
+          thumb.img.style.visibility = lifted && !landed ? "" : "hidden";
+          thumb.socket.style.visibility = lifted && stage.dataset.shot === "window" ? "" : "hidden";
+          var row = queuePosters[i].parentNode.querySelector(".queue-text");
+          var arrive = span(0.6 + lead, 0.8 + lead);
+          row.style.opacity = arrive.toFixed(3);
+          row.style.translate = (12 * (1 - arrive)).toFixed(1) + "px 0";
+        });
+        drop.copy.forEach(function (item) {
+          var t = span(item.from, item.to);
+          item.el.style.opacity = t.toFixed(3);
+          if (!item.still) item.el.style.translate = "0 " + (16 * (1 - t)).toFixed(1) + "px";
+        });
+        queue.classList.toggle("is-awaiting", !landed);
       };
 
       var renderFlight = function () {
@@ -1446,11 +1587,12 @@
         synced.forEach(function (item) {
           var t = phase(item.from, item.to);
           item.el.style.opacity = t.toFixed(3);
-          item.el.style.translate = "0 " + (16 * (1 - t)).toFixed(1) + "px";
+          if (!item.still) item.el.style.translate = "0 " + (16 * (1 - t)).toFixed(1) + "px";
         });
         flyer.style.visibility = landed ? "hidden" : "";
         stage.classList.toggle("is-awaiting", !landed);
         if (!landed && stage.dataset.shot !== "window") showShot("window");
+        renderDrop();
       };
 
       var queueFlight = function () {
@@ -1465,14 +1607,19 @@
         if (on) {
           showcase.classList.add("is-in");
           storyCopy.classList.add("is-in");
+          sectionTitle.classList.add("is-in");
+          offlineCopy.classList.add("is-in");
+          queue.classList.add("is-in");
           measureFlight();
           renderFlight();
         } else {
           flight = null;
           stage.classList.remove("is-awaiting");
-          synced.forEach(function (item) {
-            item.el.style.opacity = "";
-            item.el.style.translate = "";
+          drop = null;
+          queue.classList.remove("is-awaiting");
+          document.querySelectorAll(".flight-sync").forEach(function (el) {
+            el.style.opacity = "";
+            el.style.translate = "";
           });
         }
       };
