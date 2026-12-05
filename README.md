@@ -68,6 +68,12 @@ Build a release package:
 - Debug logs are written to `@data/debug.log`.
 - Log file location in disk (for debugging): `"$HOME/Library/Application Support/com.colliderli.iina/plugins/.data/io.github.kuameh.iinatraktscrobbler/debug.log"`
 
+## Trakt notice
+
+Traktina (Trakt for IINA) uses Trakt but is not endorsed or certified by Trakt.
+
+See [PRIVACY.md](PRIVACY.md) for what the plugin sends to Trakt and what stays on your Mac.
+
 ## Acknowledgements
 
 Forked from [i3p9/iina-trakt-scrobbler](https://github.com/i3p9/iina-trakt-scrobbler) by Fahim. Inspired by [trakt-scrobbler](https://github.com/iamkroot/trakt-scrobbler)
