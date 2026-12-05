@@ -1,4 +1,4 @@
-const { core, event, file, preferences, utils, sidebar, menu } = iina;
+const { core, event, file, preferences, utils, sidebar, menu, standaloneWindow } = iina;
 
 var parser = require("./parser.iina.js");
 var monitor = require("./monitor.js");
@@ -15,7 +15,9 @@ var lastSourceSignature = "";
 var playbackState = createPlaybackState();
 var pollTimer = null;
 var uiPollTimer = null;
-var sidebarHandlersBound = false;
+var windowLoaded = false;
+// A section to scroll to once the window page has loaded.
+var pendingWindowSection = "";
 var firstScrobbleNoticeShown = false;
 var missingCredentialsNoticeShown = false;
 var authRequiredNoticeShown = false;
@@ -409,8 +411,51 @@ function buildSidebarPlayback() {
     duration: snapshot ? snapshot.duration : 0,
     preview: !!playbackState.preview,
     fastPause: !!playbackState.fastPause,
-    identifiedAt: currentMedia ? currentMedia.identifiedAt : ""
+    identifiedAt: currentMedia ? currentMedia.identifiedAt : "",
+    artwork: currentMedia ? currentMedia.artwork : null,
+    title: currentMedia ? playbackTitle(currentMedia.mediaInfo) : "",
+    subtitle: currentMedia ? playbackSubtitle(currentMedia) : "",
+    sourceName: currentMedia ? sourceName(currentMedia.source) : ""
   };
+}
+
+function playbackTitle(mediaInfo) {
+  if (!mediaInfo) return "";
+  return String(mediaInfo.type === "episode" ? mediaInfo.showTitle : mediaInfo.title || "");
+}
+
+// "S1 E1 · Good News About Hell" for an episode (Trakt's episode title when the
+// file name has none), "Movie · 2010" for a movie.
+function playbackSubtitle(media) {
+  var info = media.mediaInfo;
+  if (!info) return "";
+  if (info.type === "episode") {
+    var episodeTitle = info.episodeTitle || (media.artwork && media.artwork.episodeTitle) || "";
+    return "S" + Number(info.season || 0) + " E" + Number(info.episode || 0) + (episodeTitle ? " · " + episodeTitle : "");
+  }
+  return "Movie" + (info.year ? " · " + info.year : "");
+}
+
+function sourceName(source) {
+  var value = String((source && (source.url || source.title)) || "");
+  try {
+    value = decodeURIComponent(value);
+  } catch (_error) {}
+  return value.split("/").pop();
+}
+
+// Fetches the Trakt picture for the current media in the background. Needs a
+// Trakt sign-in, so it runs again after connecting and after a manual match.
+function loadCurrentArtwork() {
+  var media = currentMedia;
+  if (!media || !media.mediaInfo) return;
+  trakt.getArtwork(media.mediaInfo).then(function(artwork) {
+    if (currentMedia !== media) return;
+    media.artwork = artwork;
+    queueSidebarRefresh(false);
+  }).catch(function(error) {
+    log("Artwork lookup failed for " + mediaLabel(media.mediaInfo) + ": " + errStr(error));
+  });
 }
 
 async function buildSidebarPayload(forceProfileRefresh) {
@@ -465,6 +510,12 @@ async function buildSidebarPayload(forceProfileRefresh) {
     },
     scrobblingEnabled: prefBool("scrobble_enabled", true),
     statusOsdEnabled: prefBool("status_osd", true),
+    preferences: {
+      trackingMode: playbackConfig().trackingMode,
+      trackingDelaySeconds: playbackConfig().trackingDelaySeconds,
+      trackingDelayPercent: playbackConfig().trackingDelayPercent,
+      debugOsd: prefBool("debug_osd", false)
+    },
     auth: {
       state: auth.state,
       summary: auth.summary,
@@ -498,24 +549,31 @@ function queueSidebarRefresh(forceProfileRefresh) {
     } catch (error) {
       log("Sidebar postMessage failed: " + errStr(error));
     }
+    if (windowLoaded) {
+      try {
+        standaloneWindow.postMessage("state", payload);
+      } catch (error) {
+        log("Window postMessage failed: " + errStr(error));
+      }
+    }
   }).catch(function(error) {
     log("Sidebar refresh failed: " + errStr(error));
   });
 }
 
-function bindSidebarMessaging() {
-  if (sidebarHandlersBound || !sidebar || typeof sidebar.onMessage !== "function") {
-    return;
-  }
-
-  sidebarHandlersBound = true;
-
-  sidebar.onMessage("ready", function() {
-    log("Sidebar ready");
+// The sidebar and the Traktina window show the same page, so both get the same
+// handlers. Replies go back to whichever surface asked.
+function bindSurfaceMessaging(surface) {
+  surface.onMessage("ready", function() {
+    log(surface === standaloneWindow ? "Window ready" : "Sidebar ready");
     queueSidebarRefresh(true);
+    if (surface === standaloneWindow && pendingWindowSection) {
+      standaloneWindow.postMessage("focus_section", { section: pendingWindowSection });
+      pendingWindowSection = "";
+    }
   });
 
-  sidebar.onMessage("connect", function() {
+  surface.onMessage("connect", function() {
     log("Sidebar requested connect");
     authActionChain = authActionChain.then(async function() {
       var force = trakt.getAuthStatus().state === "connected";
@@ -527,7 +585,7 @@ function bindSidebarMessaging() {
     });
   });
 
-  sidebar.onMessage("signout", function() {
+  surface.onMessage("signout", function() {
     log("Sidebar requested signout");
     authActionChain = authActionChain.then(function() {
       handleManualSignOut();
@@ -538,36 +596,36 @@ function bindSidebarMessaging() {
     });
   });
 
-  sidebar.onMessage("toggle_scrobbling", function(payload) {
+  surface.onMessage("toggle_scrobbling", function(payload) {
     var enabled = !(payload && payload.enabled === false);
     log("Sidebar requested scrobbling " + (enabled ? "enable" : "disable"));
     setScrobblingEnabled(enabled);
   });
 
-  sidebar.onMessage("toggle_status_osd", function(payload) {
+  surface.onMessage("toggle_status_osd", function(payload) {
     var enabled = !(payload && payload.enabled === false);
     log("Sidebar requested status OSD " + (enabled ? "enable" : "disable"));
     setStatusOsdEnabled(enabled);
   });
 
-  sidebar.onMessage("refresh", function() {
+  surface.onMessage("refresh", function() {
     log("Sidebar requested refresh");
     queueSidebarRefresh(true);
   });
 
-  sidebar.onMessage("copy_auth_code", function() {
+  surface.onMessage("copy_auth_code", function() {
     Promise.resolve().then(async function() {
       var result = { ok: false, message: "No active code." };
       if (typeof trakt.copyPendingAuthCode === "function") {
         result = await trakt.copyPendingAuthCode();
       }
       try {
-        sidebar.postMessage("copy_auth_result", result);
+        surface.postMessage("copy_auth_result", result);
       } catch (_error) {}
     }).catch(function(error) {
       log("Sidebar auth code copy failed: " + errStr(error));
       try {
-        sidebar.postMessage("copy_auth_result", {
+        surface.postMessage("copy_auth_result", {
           ok: false,
           message: "Copy failed. Copy manually."
         });
@@ -575,7 +633,7 @@ function bindSidebarMessaging() {
     });
   });
 
-  sidebar.onMessage("open_correction", function(payload) {
+  surface.onMessage("open_correction", function(payload) {
     var query = payload && payload.query ? String(payload.query) : "";
     log("Sidebar requested correction search");
     authActionChain = authActionChain.then(function() {
@@ -591,7 +649,7 @@ function bindSidebarMessaging() {
     });
   });
 
-  sidebar.onMessage("search_correction", function(payload) {
+  surface.onMessage("search_correction", function(payload) {
     var query = payload && payload.query ? String(payload.query) : "";
     log('Sidebar requested correction search query="' + query + '"');
     authActionChain = authActionChain.then(function() {
@@ -607,7 +665,7 @@ function bindSidebarMessaging() {
     });
   });
 
-  sidebar.onMessage("lookup_correction_reference", function(payload) {
+  surface.onMessage("lookup_correction_reference", function(payload) {
     var reference = payload && payload.reference ? String(payload.reference) : "";
     log('Sidebar requested correction reference lookup="' + reference + '"');
     authActionChain = authActionChain.then(function() {
@@ -623,13 +681,13 @@ function bindSidebarMessaging() {
     });
   });
 
-  sidebar.onMessage("close_correction", function() {
+  surface.onMessage("close_correction", function() {
     log("Sidebar requested correction close");
     resetCorrectionState();
     queueSidebarRefresh(false);
   });
 
-  sidebar.onMessage("flush_offline_queue", function() {
+  surface.onMessage("flush_offline_queue", function() {
     log("Sidebar requested offline queue flush");
     offlineQueue.flushPendingScrobbles().catch(function(error) {
       log("Sidebar-triggered offline flush failed: " + errStr(error));
@@ -637,7 +695,7 @@ function bindSidebarMessaging() {
     queueSidebarRefresh(false);
   });
 
-  sidebar.onMessage("choose_correction", function(payload) {
+  surface.onMessage("choose_correction", function(payload) {
     var traktId = payload && payload.trakt ? Number(payload.trakt) : 0;
     if (!traktId) {
       return;
@@ -656,6 +714,71 @@ function bindSidebarMessaging() {
       queueSidebarRefresh(false);
     });
   });
+
+  surface.onMessage("open_window", function(payload) {
+    openTraktinaWindow(payload && payload.section ? String(payload.section) : "");
+  });
+
+  surface.onMessage("set_preference", function(payload) {
+    setPreferenceFromSurface(payload && payload.key, payload && payload.value);
+  });
+
+  surface.onMessage("copy_log_path", function() {
+    var path = utils.resolvePath(DEBUG_LOG_PATH);
+    trakt.copyToClipboard(path).then(function(copied) {
+      surface.postMessage("copy_log_result", { ok: !!copied, path: path });
+    });
+  });
+}
+
+// Only these preferences can be changed from the window, each with its
+// allowed values.
+var SURFACE_PREFERENCES = {
+  tracking_mode: function(value) {
+    return value === "immediate" || value === "delayed" ? value : undefined;
+  },
+  tracking_delay_seconds: function(value) {
+    var number = Math.round(Number(value));
+    return isFinite(number) && number >= 0 && number <= 3600 ? number : undefined;
+  },
+  tracking_delay_percent: function(value) {
+    var number = Math.round(Number(value));
+    return isFinite(number) && number >= 0 && number <= 100 ? number : undefined;
+  },
+  debug_osd: function(value) {
+    return typeof value === "boolean" ? value : undefined;
+  }
+};
+
+function setPreferenceFromSurface(key, value) {
+  var validate = SURFACE_PREFERENCES[key];
+  var accepted = validate ? validate(value) : undefined;
+  if (accepted === undefined) {
+    log("Ignored preference change " + key + "=" + JSON.stringify(value));
+    queueSidebarRefresh(false);
+    return;
+  }
+  preferences.set(key, accepted);
+  log("Preference " + key + " set to " + JSON.stringify(accepted));
+  queueSidebarRefresh(false);
+}
+
+// The Traktina window: the sidebar page at a wider size, which adds the
+// Preferences column. section "preferences" scrolls it into view.
+function openTraktinaWindow(section) {
+  if (!windowLoaded) {
+    standaloneWindow.loadFile("sidebar.html");
+    standaloneWindow.setProperty({ title: "Traktina", resizable: true, fullSizeContentView: true, hideTitleBar: true });
+    standaloneWindow.setFrame(900, 820);
+    bindSurfaceMessaging(standaloneWindow);
+    windowLoaded = true;
+    pendingWindowSection = section;
+  }
+  standaloneWindow.open();
+  queueSidebarRefresh(true);
+  if (section && !pendingWindowSection) {
+    standaloneWindow.postMessage("focus_section", { section: section });
+  }
 }
 
 function initializeSidebar() {
@@ -663,9 +786,8 @@ function initializeSidebar() {
     return;
   }
 
-  sidebarHandlersBound = false;
   sidebar.loadFile("sidebar.html");
-  bindSidebarMessaging();
+  bindSurfaceMessaging(sidebar);
   queueSidebarRefresh(true);
 }
 
@@ -925,6 +1047,8 @@ async function applyCorrectionChoice(traktId) {
 
     if (currentMedia) {
       currentMedia.traktTargetLabel = correctionResultLabel(chosenResult, mediaInfo);
+      currentMedia.artwork = null;
+      loadCurrentArtwork();
     }
     log("Applied manual Trakt match " + chosenId + " for " + mediaLabel(mediaInfo));
     resetCorrectionState();
@@ -1264,6 +1388,7 @@ function identifyCurrentMedia() {
     parsed: parsed,
     mediaInfo: mediaInfoFromParsed(parsed),
     traktTargetLabel: "",
+    artwork: null,
     identifiedAt: new Date().toISOString()
   } : null;
 
@@ -1289,6 +1414,7 @@ function identifyCurrentMedia() {
   });
   log("Parsed " + parsedLabel(parsed) + " via " + (parsed.parserSource || "unknown"));
   debugOsd("Parsed " + parsedLabel(parsed));
+  loadCurrentArtwork();
 }
 
 function clearTimer(name) {
@@ -1384,6 +1510,7 @@ function resyncCurrentPlayback(logMessage) {
 }
 
 function resyncCurrentPlaybackAfterAuth() {
+  loadCurrentArtwork();
   resyncCurrentPlayback("Re-syncing current playback after Trakt auth");
 }
 
