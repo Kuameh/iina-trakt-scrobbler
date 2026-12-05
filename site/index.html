@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Traktina · Trakt for IINA</title>
+  <meta name="description" content="Traktina is a free, open-source IINA plugin that scrobbles your movies and episodes to Trakt as you watch, even offline.">
+  <meta name="theme-color" content="#0A0A0B">
+  <meta property="og:title" content="Traktina · Trakt for IINA">
+  <meta property="og:description" content="Your watch history fills itself in. A free IINA plugin that keeps Trakt up to date as you watch, even offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kuameh.github.io/traktina/">
+  <meta property="og:image" content="https://kuameh.github.io/traktina/images/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Geist:wght@400;600&family=Geist+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0A0A0B;
+      --surface: #141416;
+      --surface-2: #18181B;
+      --text: #EDEDED;
+      --strong: #FFFFFF;
+      --muted: rgba(255, 255, 255, 0.65);
+      --faint: rgba(255, 255, 255, 0.45);
+      --line: rgba(255, 255, 255, 0.1);
+      --glass: rgba(20, 20, 22, 0.75);
+      --amber: #FFB547;
+      --amber-ink: #1A1205;
+      --amber-ink-muted: rgba(26, 18, 5, 0.7);
+      --amber-tint: rgba(26, 18, 5, 0.08);
+
+      --font-display: "Bricolage Grotesque", "Geist", system-ui, sans-serif;
+      --font-body: "Geist", system-ui, -apple-system, sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, monospace;
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-12: 48px;
+      --space-16: 64px;
+      --space-30: 120px;
+
+      --radius-s: 14px;
+      --radius-m: 18px;
+      --radius-l: 28px;
+      --radius-pill: 999px;
+
+      /* Motion: ease-out-quart for things arriving, linear for the endless pan. */
+      --ease-out: cubic-bezier(0.165, 0.84, 0.44, 1);
+      --dur-fast: 150ms;
+      --dur-reveal: 700ms;
+      --pan-speed: 1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 24px;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    img {
+      display: block;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 3px;
+      border-radius: 8px;
+    }
+
+    .wrap {
+      width: min(1200px, 100% - 40px);
+      margin: 0 auto;
+    }
+
+    .display {
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: var(--strong);
+      margin: 0;
+    }
+
+    .eyebrow {
+      font-size: 13px;
+      line-height: 16px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin: 0;
+    }
+
+    .lede {
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* ---------- Buttons ---------- */
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-height: 52px;
+      border-radius: var(--radius-pill);
+      font-weight: 600;
+      transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+    }
+
+    .btn-primary {
+      padding: 6px 6px 6px var(--space-6);
+      background: var(--amber);
+      color: var(--amber-ink);
+    }
+
+    .btn-primary .btn-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--amber-ink);
+      color: var(--amber);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      transition: transform 260ms var(--ease-out);
+    }
+
+    .btn-ghost {
+      padding: 0 var(--space-6);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: var(--strong);
+      font-weight: 400;
+    }
+
+    @media (hover: hover) {
+      .btn-primary:hover {
+        background: #FFC266;
+      }
+
+      .btn-primary:hover .btn-icon {
+        transform: translate(2px, -2px);
+      }
+
+      .btn-ghost:hover {
+        border-color: rgba(255, 255, 255, 0.45);
+      }
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    /* ---------- Nav ---------- */
+
+    .nav {
+      position: fixed;
+      z-index: 10;
+      top: 28px;
+      left: 50%;
+      width: min(500px, 100% - 32px);
+      height: 48px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 0 20px;
+      border-radius: var(--radius-pill);
+      background: var(--glass);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: background-color 240ms var(--ease-out), top 240ms var(--ease-out);
+    }
+
+    .nav.is-scrolled {
+      top: 16px;
+      background: rgba(14, 14, 16, 0.92);
+    }
+
+    .nav-brand {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--strong);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: var(--space-6);
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .nav-links a {
+      transition: color var(--dur-fast) ease;
+    }
+
+    @media (hover: hover) {
+      .nav-links a:hover {
+        color: var(--strong);
+      }
+    }
+
+    .nav-cta {
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      background: var(--amber);
+      color: var(--amber-ink);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* ---------- Hero ---------- */
+
+    .hero {
+      position: relative;
+      z-index: 2;
+      min-height: 900px;
+      isolation: isolate;
+    }
+
+    .wall-clip {
+      position: absolute;
+      z-index: -2;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    /* The poster wall pans right to left forever. Each row holds its posters
+       twice, so moving it by half its width loops without a seam. */
+    .wall {
+      position: absolute;
+      inset: -120px -200px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+      transform: rotate(-6deg);
+      opacity: 0.42;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%);
+    }
+
+    .wall-row {
+      display: flex;
+      gap: 20px;
+      width: max-content;
+      animation: pan calc(var(--row-duration) * var(--pan-speed)) linear infinite;
+      will-change: transform;
+    }
+
+    .wall-row:nth-child(1) { --row-duration: 120s; }
+    .wall-row:nth-child(2) { --row-duration: 150s; margin-left: -100px; }
+    .wall-row:nth-child(3) { --row-duration: 135s; }
+
+    .wall-row img {
+      width: 180px;
+      height: 270px;
+      border-radius: var(--radius-s);
+      object-fit: cover;
+      flex: 0 0 auto;
+    }
+
+    .hero.is-offscreen .wall-row {
+      animation-play-state: paused;
+    }
+
+    @keyframes pan {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(10, 10, 11, 0.96) 0%, rgba(10, 10, 11, 0.72) 55%, rgba(10, 10, 11, 0.35) 100%);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 200px;
+      background: linear-gradient(180deg, rgba(10, 10, 11, 0) 0%, var(--bg) 100%);
+    }
+
+    .hero-inner {
+      min-height: 900px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-12);
+      padding-top: 120px;
+      padding-bottom: 80px;
+    }
+
+    .hero-copy {
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .pill {
+      align-self: flex-start;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 12px;
+      line-height: 16px;
+      letter-spacing: 0.14em;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .hero-title {
+      font-size: 84px;
+      line-height: 84px;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-title span,
+    .section-title span {
+      display: block;
+    }
+
+    .hero-lede {
+      max-width: 560px;
+      font-size: 20px;
+      line-height: 30px;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
+
+    .bezel {
+      padding: 8px;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      flex: 0 0 auto;
+    }
+
+    .bezel img {
+      border-radius: 22px;
+      width: 100%;
+      height: auto;
+    }
+
+    .hero-shot {
+      width: 330px;
+      transform-origin: 0 0;
+    }
+
+    /* The flight: on wide screens a flying frame stands in for the hero's
+       sidebar. As you scroll it arcs down into the showcase frame, widening from
+       the tall sidebar into the window and crossfading between the two shots. */
+    .flyer {
+      display: none;
+      position: absolute;
+      z-index: 5;
+      padding: 8px;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, var(--flight-shadow, 0));
+      contain: layout paint;
+      will-change: translate;
+      pointer-events: none;
+    }
+
+    .has-flight .flyer {
+      display: block;
+    }
+
+    .has-flight .hero-shot {
+      visibility: hidden;
+    }
+
+    .flyer-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #111;
+    }
+
+    .flyer-screen img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    .flyer-screen .flyer-to {
+      opacity: var(--morph, 0);
+    }
+
+    .flyer.enter {
+      transform: translateY(24px) scale(0.98);
+      animation-delay: 380ms;
+    }
+
+    .stage.is-awaiting .bezel {
+      visibility: hidden;
+    }
+
+    /* Text beside the landing frame follows the flight's scroll progress
+       instead of the timed reveal. */
+    .has-flight .flight-sync {
+      transition: none;
+    }
+
+    /* Hero entrance: a short stagger, once, on load. */
+    .enter {
+      opacity: 0;
+      transform: translateY(16px);
+      animation: rise var(--dur-reveal) var(--ease-out) forwards;
+      animation-delay: calc(var(--i, 0) * 70ms + 120ms);
+    }
+
+    .hero-shot.enter {
+      transform: translateY(24px) scale(0.98);
+      animation-delay: 380ms;
+    }
+
+    @keyframes rise {
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* ---------- Sections ---------- */
+
+    section {
+      scroll-margin-top: 96px;
+    }
+
+    .stories {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-30);
+      padding: 140px 0 100px;
+    }
+
+    .section-title {
+      font-size: 60px;
+      line-height: 62px;
+      letter-spacing: -0.035em;
+      max-width: 820px;
+    }
+
+    .story {
+      display: grid;
+      grid-template-columns: 740px 1fr;
+      gap: 60px;
+      align-items: center;
+    }
+
+    .story.flip {
+      grid-template-columns: 1fr 740px;
+    }
+
+    .story-copy {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+      max-width: 400px;
+    }
+
+    .story-title {
+      font-size: 36px;
+      line-height: 40px;
+      letter-spacing: -0.02em;
+    }
+
+    .story-copy .lede {
+      font-size: 18px;
+      line-height: 28px;
+    }
+
+    /* See it in action: a View Transition morphs the frame between shots. */
+    .showcase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-5);
+    }
+
+    .tabs {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+
+    .tab {
+      min-height: 40px;
+      padding: 0 18px;
+      border-radius: var(--radius-pill);
+      font-size: 14px;
+      color: var(--muted);
+      transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+    }
+
+    .tab[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--strong);
+    }
+
+    .stage {
+      width: 100%;
+      height: 676px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius-l);
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .stage .bezel {
+      view-transition-name: product-frame;
+      border-radius: 26px;
+    }
+
+    .stage .bezel img {
+      view-transition-name: product-shot;
+      border-radius: 18px;
+    }
+
+    .stage[data-shot="window"] .bezel { width: min(704px, 100% - 32px); }
+    .stage[data-shot="sidebar"] .bezel,
+    .stage[data-shot="fix-match"] .bezel { width: 290px; }
+
+    ::view-transition-group(product-frame),
+    ::view-transition-group(product-shot) {
+      animation-duration: 520ms;
+      animation-timing-function: var(--ease-out);
+    }
+
+    ::view-transition-old(product-shot),
+    ::view-transition-new(product-shot) {
+      animation-duration: 320ms;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .queue {
+      height: 440px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: var(--space-3);
+      padding: 0 var(--space-16);
+      border-radius: var(--radius-l);
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .queue-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      padding: 16px 20px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .queue-item.is-waiting {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .queue-item img {
+      width: 40px;
+      height: 60px;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+
+    .queue-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .queue-title {
+      font-size: 17px;
+      color: var(--strong);
+      margin: 0;
+    }
+
+    .queue-sub {
+      font-size: 14px;
+      line-height: 20px;
+      color: rgba(255, 255, 255, 0.55);
+      margin: 0;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      animation: breathe 2.4s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      50% { opacity: 0.35; }
+    }
+
+    /* ---------- Bento ---------- */
+
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-5);
+      padding-bottom: 140px;
+    }
+
+    .card {
+      min-height: 400px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-6);
+      padding: 36px;
+      border-radius: var(--radius-l);
+      background: var(--surface);
+    }
+
+    .card-title {
+      font-size: 28px;
+      line-height: 34px;
+    }
+
+    .card p {
+      margin: var(--space-2) 0 0;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      line-height: 18px;
+      color: rgba(255, 255, 255, 0.55);
+      margin-bottom: var(--space-2);
+    }
+
+    .meter {
+      height: 6px;
+      border-radius: 3px;
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .meter span {
+      display: block;
+      height: 100%;
+      width: 44%;
+      border-radius: 3px;
+      background: var(--amber);
+      transform-origin: left;
+      transform: scaleX(0);
+      transition: transform 1600ms var(--ease-out) 300ms;
+    }
+
+    .is-in .meter span {
+      transform: scaleX(1);
+    }
+
+    .picks {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .picks img {
+      width: 92px;
+      height: 138px;
+      border-radius: 10px;
+      object-fit: cover;
+      opacity: 0.45;
+      transition: opacity 400ms var(--ease-out);
+    }
+
+    .picks .picked {
+      opacity: 1;
+      outline: 3px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    .facts {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    /* ---------- Install ---------- */
+
+    .install {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+      padding: var(--space-12);
+      margin-bottom: var(--space-30);
+      border-radius: 32px;
+      background: var(--amber);
+      color: var(--amber-ink);
+    }
+
+    .install-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-6);
+      flex-wrap: wrap;
+    }
+
+    .install-title {
+      font-size: 44px;
+      line-height: 48px;
+      letter-spacing: -0.03em;
+      color: var(--amber-ink);
+    }
+
+    .repo {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      padding: 14px 14px 14px 22px;
+      border-radius: var(--radius-m);
+      background: var(--amber-ink);
+      color: var(--strong);
+      font-family: var(--font-mono);
+      font-size: 20px;
+      line-height: 28px;
+    }
+
+    .copy {
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      font-family: var(--font-body);
+      font-size: 14px;
+      color: var(--strong);
+      transition: background-color var(--dur-fast) ease;
+    }
+
+    @media (hover: hover) {
+      .copy:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-4);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: step;
+    }
+
+    .steps li {
+      counter-increment: step;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 20px 22px;
+      border-radius: var(--radius-m);
+      background: var(--amber-tint);
+    }
+
+    .steps li::before {
+      content: counter(step, decimal-leading-zero);
+      font-size: 13px;
+      line-height: 18px;
+      font-weight: 600;
+      color: rgba(26, 18, 5, 0.55);
+    }
+
+    .steps strong {
+      font-size: 18px;
+      line-height: 24px;
+    }
+
+    .steps span {
+      font-size: 15px;
+      line-height: 22px;
+      color: var(--amber-ink-muted);
+    }
+
+    .install-alt {
+      font-size: 15px;
+      color: var(--amber-ink-muted);
+      margin: 0;
+    }
+
+    .install-alt a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      color: var(--amber-ink);
+    }
+
+    /* ---------- Footer ---------- */
+
+    footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--space-6);
+      padding: 36px 0 48px;
+    }
+
+    .footer-note {
+      font-size: 13px;
+      line-height: 20px;
+      color: var(--faint);
+      margin: 4px 0 0;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 28px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.6);
+    }
+
+    /* ---------- Scroll reveals ---------- */
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity var(--dur-reveal) var(--ease-out), transform var(--dur-reveal) var(--ease-out);
+      transition-delay: calc(var(--i, 0) * 80ms);
+    }
+
+    .reveal.is-in {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* ---------- Narrower screens ---------- */
+
+    @media (max-width: 1240px) {
+      .story,
+      .story.flip {
+        grid-template-columns: 1fr;
+        gap: var(--space-8);
+      }
+
+      .story.flip .story-copy {
+        order: -1;
+      }
+
+      .stage {
+        height: auto;
+        min-height: 520px;
+        padding: var(--space-6) 0;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .hero,
+      .hero-inner {
+        min-height: 0;
+      }
+
+      .hero-inner {
+        flex-direction: column;
+        align-items: stretch;
+        padding-top: 160px;
+      }
+
+      .hero-shot {
+        align-self: center;
+      }
+
+      .hero::before {
+        background: linear-gradient(180deg, rgba(10, 10, 11, 0.55) 0%, rgba(10, 10, 11, 0.75) 40%, var(--bg) 70%);
+      }
+
+      .bento,
+      .steps {
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        min-height: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav {
+        top: 16px;
+        padding-left: 16px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .hero-inner {
+        padding-top: 220px;
+        gap: var(--space-8);
+      }
+
+      .hero-copy {
+        gap: var(--space-4);
+      }
+
+      .hero-title {
+        font-size: 46px;
+        line-height: 46px;
+        letter-spacing: -0.03em;
+      }
+
+      .hero-lede {
+        font-size: 16px;
+        line-height: 24px;
+      }
+
+      .hero-ctas {
+        flex-direction: column;
+        margin-top: var(--space-2);
+      }
+
+      .hero-ctas .btn {
+        justify-content: space-between;
+      }
+
+      .btn-ghost {
+        justify-content: center !important;
+      }
+
+      .hero-shot {
+        width: 290px;
+      }
+
+      .wall-row img {
+        width: 110px;
+        height: 165px;
+        border-radius: 10px;
+      }
+
+      .wall,
+      .wall-row {
+        gap: 12px;
+      }
+
+      .stories {
+        padding: 72px 0 56px;
+        gap: 56px;
+      }
+
+      .section-title {
+        font-size: 34px;
+        line-height: 38px;
+      }
+
+      .story-title {
+        font-size: 26px;
+        line-height: 30px;
+      }
+
+      .story-copy .lede {
+        font-size: 16px;
+        line-height: 24px;
+      }
+
+      .eyebrow {
+        font-size: 12px;
+      }
+
+      .stage {
+        min-height: 0;
+        padding: var(--space-5) 0;
+      }
+
+      .stage[data-shot="window"] .bezel {
+        width: calc(100% - 24px);
+      }
+
+      .stage[data-shot="sidebar"] .bezel,
+      .stage[data-shot="fix-match"] .bezel {
+        width: 250px;
+      }
+
+      .queue {
+        height: auto;
+        padding: var(--space-4);
+      }
+
+      .queue-item:not(.is-waiting) {
+        display: none;
+      }
+
+      .queue-item {
+        padding: 12px 14px;
+      }
+
+      .bento {
+        gap: var(--space-3);
+        padding-bottom: 56px;
+      }
+
+      .card {
+        padding: var(--space-6);
+        border-radius: 24px;
+      }
+
+      .card-title {
+        font-size: 22px;
+        line-height: 28px;
+      }
+
+      .picks img {
+        width: 86px;
+        height: 129px;
+      }
+
+      .install {
+        padding: 28px 22px;
+        border-radius: 26px;
+        margin-bottom: 56px;
+      }
+
+      .install-title {
+        font-size: 30px;
+        line-height: 34px;
+      }
+
+      .repo {
+        width: 100%;
+        justify-content: space-between;
+        font-size: 17px;
+        padding: 12px 12px 12px 18px;
+      }
+
+      .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    /* Respect reduced motion: everything shows at rest, the wall stands still. */
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      .wall-row,
+      .dot {
+        animation: none;
+      }
+
+      .enter,
+      .reveal {
+        opacity: 1;
+        transform: none;
+        animation: none;
+        transition: none;
+      }
+
+      .meter span {
+        transform: none;
+        transition: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav class="nav" id="nav" aria-label="Main">
+    <a class="nav-brand" href="#top">traktina</a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/Kuameh/traktina">GitHub</a>
+    </div>
+    <a class="nav-cta" href="#install">Install</a>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="wall-clip" aria-hidden="true">
+    <div class="wall">
+      <div class="wall-row" data-posters="slow-horses the-bear inception-2010 shogun-2024 severance past-lives-2023 game-changer-0 game-changer-1 game-changer-2"></div>
+      <div class="wall-row" data-posters="game-changer-2 severance the-bear past-lives-2023 slow-horses shogun-2024 inception-2010 game-changer-0 game-changer-1"></div>
+      <div class="wall-row" data-posters="inception-2010 game-changer-1 shogun-2024 severance game-changer-2 the-bear slow-horses past-lives-2023 game-changer-0"></div>
+    </div>
+    </div>
+
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="pill enter" style="--i:0">TRAKT FOR IINA · FREE · OPEN SOURCE</p>
+        <h1 class="display hero-title enter" style="--i:1"><span>Your watch history</span> <span>fills itself in.</span></h1>
+        <p class="hero-lede enter" style="--i:2">Traktina scrobbles your movies and episodes to Trakt as you watch in IINA. Offline plays sync later with the time you actually watched.</p>
+        <div class="hero-ctas enter" style="--i:3">
+          <a class="btn btn-primary" href="#install">Install in IINA <span class="btn-icon" aria-hidden="true">↗</span></a>
+          <a class="btn btn-ghost" href="https://github.com/Kuameh/traktina">View on GitHub</a>
+        </div>
+      </div>
+      <div class="bezel hero-shot enter">
+        <img src="images/sidebar.jpg" width="720" height="1560" alt="The Traktina sidebar in IINA: Severance playing, with its Trakt status, a watch waiting to sync and recently watched posters.">
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap stories" id="features">
+      <h2 class="display section-title reveal"><span>Press play.</span> <span>Traktina handles the rest.</span></h2>
+
+      <section class="story" aria-labelledby="story-shots">
+        <div class="showcase reveal">
+          <div class="tabs flight-sync" role="tablist" aria-label="See it in action">
+            <button class="tab" role="tab" aria-selected="true" data-shot="window">Window</button>
+            <button class="tab" role="tab" aria-selected="false" data-shot="sidebar">Sidebar</button>
+            <button class="tab" role="tab" aria-selected="false" data-shot="fix-match">Fix match</button>
+          </div>
+          <div class="stage" id="stage" data-shot="window">
+            <div class="bezel">
+              <img id="stage-img" src="images/window.jpg" width="1800" height="1640" alt="The Traktina window: artwork across the top, recently watched posters, the sync queue and Preferences.">
+            </div>
+          </div>
+        </div>
+        <div class="story-copy reveal" style="--i:1">
+          <p class="eyebrow flight-sync">Sidebar and window</p>
+          <h3 class="display story-title flight-sync" id="story-shots">Your show, front and centre.</h3>
+          <p class="lede flight-sync">See what's playing with its artwork, what Trakt knows about it, and what you watched today. Open the window for everything plus your preferences.</p>
+        </div>
+      </section>
+
+      <section class="story flip" aria-labelledby="story-offline">
+        <div class="story-copy reveal">
+          <p class="eyebrow">Works offline</p>
+          <h3 class="display story-title" id="story-offline">Watched it offline? It still counts.</h3>
+          <p class="lede">On a plane or a bad connection, Traktina keeps each play and sends it when you're back, stamped with the time you actually watched.</p>
+        </div>
+        <div class="queue reveal" style="--i:1">
+          <div class="queue-item is-waiting">
+            <img src="images/posters/past-lives-2023.jpg" width="360" height="540" alt="">
+            <div class="queue-text">
+              <p class="queue-title">Past Lives (2023)</p>
+              <p class="queue-sub">Watched offline · will be recorded at 2:05 PM</p>
+            </div>
+            <span class="dot" aria-label="Waiting to sync"></span>
+          </div>
+          <div class="queue-item">
+            <img src="images/posters/shogun-2024.jpg" width="360" height="540" alt="">
+            <div class="queue-text">
+              <p class="queue-title">Shōgun · S1 E4</p>
+              <p class="queue-sub">Synced · recorded at 10:12 PM yesterday</p>
+            </div>
+          </div>
+          <div class="queue-item">
+            <img src="images/posters/the-bear.jpg" width="360" height="540" alt="">
+            <div class="queue-text">
+              <p class="queue-title">The Bear · S3 E2</p>
+              <p class="queue-sub">Synced · recorded at 7:48 PM yesterday</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="wrap bento">
+      <article class="card reveal">
+        <div>
+          <h3 class="display card-title">Skip without a trace</h3>
+          <p>With a short wait on, an episode you skip past in the first minute never reaches Trakt.</p>
+        </div>
+        <div>
+          <div class="meter-labels"><span>0:40</span><span>Tracking starts at 1:30</span></div>
+          <div class="meter"><span></span></div>
+        </div>
+      </article>
+      <article class="card reveal" style="--i:1">
+        <div>
+          <h3 class="display card-title">Fix a match by poster</h3>
+          <p>Three shows called Game Changer? Pick the one you're watching.</p>
+        </div>
+        <div class="picks">
+          <img class="picked" src="images/posters/game-changer-0.jpg" width="360" height="540" alt="Game Changer (2019), chosen">
+          <img src="images/posters/game-changer-1.jpg" width="360" height="540" alt="Game Changer Animated (2024)">
+          <img src="images/posters/game-changer-2.jpg" width="360" height="540" alt="Game Changer Lovers (2023)">
+        </div>
+      </article>
+      <article class="card reveal" style="--i:2">
+        <div>
+          <h3 class="display card-title">Nothing in between</h3>
+          <p>No server, no analytics, no account of ours. Traktina talks to Trakt and nothing else.</p>
+        </div>
+        <div class="facts">
+          <span>Open source · GPL-3.0</span>
+          <span>Sign-in kept in your Mac's keychain</span>
+        </div>
+      </article>
+    </div>
+
+    <section class="wrap install reveal" id="install" aria-labelledby="install-title">
+      <div class="install-head">
+        <h2 class="display install-title" id="install-title">Installed in a minute.</h2>
+        <div class="repo">
+          <span>Kuameh/traktina</span>
+          <button class="copy" id="copy" type="button">Copy</button>
+        </div>
+      </div>
+      <ol class="steps">
+        <li><strong>Open IINA's Plugins</strong><span>Settings → Plugins → Install from GitHub</span></li>
+        <li><strong>Paste Kuameh/traktina</strong><span>Updates arrive the same way.</span></li>
+        <li><strong>Connect to Trakt</strong><span>Enter the code at trakt.tv/activate.</span></li>
+      </ol>
+      <p class="install-alt">Prefer a file? <a href="https://github.com/Kuameh/traktina/releases/latest">Download the latest .iinaplgz</a> and open it with IINA.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div>
+        <div class="nav-brand">traktina</div>
+        <p class="footer-note">Traktina (Trakt for IINA) uses Trakt but is not endorsed or certified by Trakt.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/Kuameh/traktina/blob/main/PRIVACY.md">Privacy</a>
+        <a href="https://github.com/Kuameh/traktina">GitHub</a>
+        <a href="https://github.com/Kuameh/traktina/blob/main/LICENSE">GPL-3.0</a>
+        <a id="version" href="https://github.com/Kuameh/traktina/releases/latest">Latest release</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="flyer enter" id="flyer" aria-hidden="true">
+    <div class="flyer-screen">
+      <img class="flyer-from" src="images/sidebar.jpg" alt="">
+      <img class="flyer-to" src="images/window.jpg" alt="">
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Poster wall: each row gets its posters twice so the pan loops seamlessly.
+      document.querySelectorAll(".wall-row").forEach(function (row) {
+        var names = row.dataset.posters.split(" ");
+        names.concat(names).forEach(function (name) {
+          var img = document.createElement("img");
+          img.src = "images/posters/" + name + ".jpg";
+          img.alt = "";
+          img.width = 360;
+          img.height = 540;
+          img.decoding = "async";
+          row.appendChild(img);
+        });
+      });
+
+      // Pause the pan while the hero is off screen; there's nothing to see.
+      var hero = document.querySelector(".hero");
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (entries) {
+          hero.classList.toggle("is-offscreen", !entries[0].isIntersecting);
+        }).observe(hero);
+      }
+
+      // The nav firms up once the hero is behind you.
+      var nav = document.getElementById("nav");
+      var onScroll = function () {
+        nav.classList.toggle("is-scrolled", window.scrollY > 40);
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      // Scroll reveals, once per element.
+      var reveals = document.querySelectorAll(".reveal");
+      if (reduceMotion || !("IntersectionObserver" in window)) {
+        reveals.forEach(function (el) { el.classList.add("is-in"); });
+      } else {
+        var revealer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add("is-in");
+            revealer.unobserve(entry.target);
+          });
+        }, { rootMargin: "0px 0px -12% 0px" });
+        reveals.forEach(function (el) { revealer.observe(el); });
+      }
+
+      // See it in action: switch shots with a View Transition where supported.
+      var shots = {
+        window: { src: "images/window.jpg", w: 1800, h: 1640, alt: "The Traktina window: artwork across the top, recently watched posters, the sync queue and Preferences." },
+        sidebar: { src: "images/sidebar.jpg", w: 720, h: 1560, alt: "The Traktina sidebar: Severance playing, with its Trakt status, a watch waiting to sync and recently watched posters." },
+        "fix-match": { src: "images/fix-match.jpg", w: 720, h: 1560, alt: "Fix match: searching Trakt for Game Changer, with a poster beside each result." }
+      };
+      Object.keys(shots).forEach(function (key) {
+        var preload = new Image();
+        preload.src = shots[key].src;
+      });
+      var stage = document.getElementById("stage");
+      var stageImg = document.getElementById("stage-img");
+      var tabs = document.querySelectorAll(".tab");
+      var showShot = function (key) {
+        var shot = shots[key];
+        stage.dataset.shot = key;
+        stageImg.src = shot.src;
+        stageImg.width = shot.w;
+        stageImg.height = shot.h;
+        stageImg.alt = shot.alt;
+        tabs.forEach(function (tab) {
+          tab.setAttribute("aria-selected", tab.dataset.shot === key ? "true" : "false");
+        });
+      };
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var key = tab.dataset.shot;
+          if (key === stage.dataset.shot || stage.classList.contains("is-awaiting")) return;
+          if (document.startViewTransition && !reduceMotion) {
+            document.startViewTransition(function () { showShot(key); });
+          } else {
+            showShot(key);
+          }
+        });
+      });
+
+      // The flight (wide screens, motion allowed): a flying frame takes the
+      // place of the hero's sidebar. As you scroll it arcs down into the
+      // showcase frame, widening from the tall sidebar into the window and
+      // crossfading between them, lands as the frame reaches the middle of the
+      // screen, and hands over to it. Scrolling back reverses it.
+      var heroShot = document.querySelector(".hero-shot");
+      var stageBezel = stage.querySelector(".bezel");
+      var showcase = document.querySelector(".showcase");
+      var flyer = document.getElementById("flyer");
+      var storyCopy = document.querySelector(".story .story-copy");
+      // Each fades in over its own slice of the flight: label, heading,
+      // paragraph, then the tabs once the frame has nearly arrived.
+      var synced = [
+        { el: storyCopy.querySelector(".eyebrow"), from: 0.6, to: 0.88 },
+        { el: storyCopy.querySelector(".story-title"), from: 0.66, to: 0.94 },
+        { el: storyCopy.querySelector(".lede"), from: 0.72, to: 1 },
+        { el: document.querySelector(".showcase .tabs"), from: 0.8, to: 1 }
+      ];
+      var wide = window.matchMedia("(min-width: 1241px)");
+      var flight = null;
+      var flightQueued = false;
+
+      var easeInOutCubic = function (t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+
+      var measureFlight = function () {
+        stage.classList.add("is-awaiting");
+        if (stage.dataset.shot !== "window") showShot("window");
+        var from = heroShot.getBoundingClientRect();
+        var to = stageBezel.getBoundingClientRect();
+        flight = {
+          x: from.left + window.scrollX,
+          y: from.top + window.scrollY,
+          w0: from.width,
+          h0: from.height,
+          w1: to.width,
+          h1: to.height,
+          dx: to.left - from.left,
+          dy: to.top - from.top,
+          end: Math.max(1, to.top + window.scrollY - (window.innerHeight - to.height) / 2)
+        };
+        flyer.style.left = flight.x + "px";
+        flyer.style.top = flight.y + "px";
+      };
+
+      var renderFlight = function () {
+        flightQueued = false;
+        if (!flight) return;
+        var progress = Math.min(1, Math.max(0, window.scrollY / flight.end));
+        // An arc, not a straight line: the frame drops first and swings left
+        // later, so it passes the section headline instead of crossing it. It
+        // widens and changes picture on the way.
+        var phase = function (from, to) {
+          return easeInOutCubic(Math.min(1, Math.max(0, (progress - from) / (to - from))));
+        };
+        var down = phase(0, 0.85);
+        var across = phase(0.4, 1);
+        var grow = phase(0.3, 1);
+        var landed = progress >= 1;
+        flyer.style.translate = (flight.dx * across) + "px " + (flight.dy * down) + "px";
+        flyer.style.width = (flight.w0 + (flight.w1 - flight.w0) * grow) + "px";
+        flyer.style.height = (flight.h0 + (flight.h1 - flight.h0) * grow) + "px";
+        flyer.style.borderRadius = (30 - 4 * grow) + "px";
+        flyer.style.setProperty("--morph", phase(0.45, 0.72).toFixed(3));
+        flyer.style.setProperty("--flight-shadow", (Math.sin(Math.PI * progress) * 0.5).toFixed(3));
+        synced.forEach(function (item) {
+          var t = phase(item.from, item.to);
+          item.el.style.opacity = t.toFixed(3);
+          item.el.style.translate = "0 " + (16 * (1 - t)).toFixed(1) + "px";
+        });
+        flyer.style.visibility = landed ? "hidden" : "";
+        stage.classList.toggle("is-awaiting", !landed);
+        if (!landed && stage.dataset.shot !== "window") showShot("window");
+      };
+
+      var queueFlight = function () {
+        if (flightQueued) return;
+        flightQueued = true;
+        requestAnimationFrame(renderFlight);
+      };
+
+      var setupFlight = function () {
+        var on = wide.matches && !reduceMotion;
+        document.documentElement.classList.toggle("has-flight", on);
+        if (on) {
+          showcase.classList.add("is-in");
+          storyCopy.classList.add("is-in");
+          measureFlight();
+          renderFlight();
+        } else {
+          flight = null;
+          stage.classList.remove("is-awaiting");
+          synced.forEach(function (item) {
+            item.el.style.opacity = "";
+            item.el.style.translate = "";
+          });
+        }
+      };
+
+      // Measure again whenever the layout moves: web fonts arriving, the
+      // entrance animation settling, or the window resizing.
+      var remeasure = function () {
+        if (flight) { measureFlight(); renderFlight(); }
+      };
+      heroShot.addEventListener("animationend", remeasure);
+      if ("ResizeObserver" in window) new ResizeObserver(remeasure).observe(document.body);
+      if (document.fonts) document.fonts.ready.then(remeasure);
+      window.addEventListener("resize", remeasure);
+      window.addEventListener("scroll", queueFlight, { passive: true });
+      if (wide.addEventListener) wide.addEventListener("change", setupFlight);
+      if (document.readyState === "complete") {
+        setupFlight();
+      } else {
+        window.addEventListener("load", setupFlight);
+      }
+
+      // Copy the repo name for IINA's Install from GitHub box.
+      var copy = document.getElementById("copy");
+      copy.addEventListener("click", function () {
+        var done = function (label) {
+          copy.textContent = label;
+          setTimeout(function () { copy.textContent = "Copy"; }, 1800);
+        };
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText("Kuameh/traktina").then(function () { done("Copied"); }, function () { done("Select it to copy"); });
+        } else {
+          done("Select it to copy");
+        }
+      });
+
+      // Show the latest release number in the footer. If GitHub can't be
+      // reached, the link keeps saying "Latest release".
+      fetch("https://api.github.com/repos/Kuameh/traktina/releases/latest")
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (release) {
+          if (release && release.tag_name) document.getElementById("version").textContent = release.tag_name;
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+
+</html>

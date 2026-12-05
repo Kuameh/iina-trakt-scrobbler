@@ -1,6 +1,8 @@
 # Traktina
 
-Trakt for IINA. Traktina is an IINA plugin that scrobbles local movies and episodes to Trakt. It parses file names with `guessit-js`, matches them on Trakt, and keeps track of playback as you watch.
+Trakt for IINA. Website: [kuameh.github.io/traktina](https://kuameh.github.io/traktina/)
+
+Traktina is an IINA plugin that scrobbles local movies and episodes to Trakt. It parses file names with `guessit-js`, matches them on Trakt, and keeps track of playback as you watch.
 
 ## Install
 
