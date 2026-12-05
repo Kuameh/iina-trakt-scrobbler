@@ -26,7 +26,13 @@ If you prefer, you can also download the `.iinaplgz` package from GitHub Release
 - A Traktina window (the ⤢ button in the sidebar) with everything in the sidebar plus Preferences: tracking wait, on-screen messages, account and debug log
 - Fix match search with Trakt posters, so you can see you picked the right show
 
-<img width="364" height="458" alt="image" src="https://github.com/user-attachments/assets/eecc409f-08e8-402d-9bca-dbe22c046453" />
+<p>
+  <img src=".github/images/sidebar.jpg" width="270" alt="Traktina sidebar playing Severance: artwork, Trakt status, a watch waiting to sync and recently watched posters">
+  <img src=".github/images/fix-match.jpg" width="270" alt="Fix match: searching Trakt for Game Changer, with a poster beside each result">
+  <img src=".github/images/sign-in.jpg" width="270" alt="Signing in: the code to enter at trakt.tv/activate">
+</p>
+
+<img src=".github/images/window.jpg" width="830" alt="The Traktina window: artwork across the top, recently watched posters, the sync queue and Preferences">
 
 ## Todo
 
