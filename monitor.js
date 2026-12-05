@@ -98,6 +98,19 @@ function shouldIgnoreEndRollover(prev, current) {
   return remaining <= 15 && currentPosition < 1 && currentProgress < 1;
 }
 
+// "Track after a wait": nothing reaches Trakt until playback is
+// trackingDelaySeconds in or trackingDelayPercent through the video,
+// whichever comes first. Any other mode tracks straight away.
+function reachedTrackingDelay(snapshot, config) {
+  var options = config || {};
+  if (options.trackingMode !== "delayed") return true;
+  if (!snapshot) return false;
+  var seconds = Number(options.trackingDelaySeconds);
+  var percent = Number(options.trackingDelayPercent);
+  return (isFinite(seconds) && Number(snapshot.position || 0) >= seconds) ||
+    (isFinite(percent) && Number(snapshot.progress || 0) >= percent);
+}
+
 function decideActions(prev, current, flags, config) {
   var options = config || {};
   var skipInterval = Number(options.skipInterval || 5);
@@ -197,5 +210,6 @@ module.exports = {
   mediaKey: mediaKey,
   createTransition: createTransition,
   decideActions: decideActions,
+  reachedTrackingDelay: reachedTrackingDelay,
   shouldIgnoreEndRollover: shouldIgnoreEndRollover
 };

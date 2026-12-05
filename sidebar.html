@@ -1187,6 +1187,8 @@
         }
         if (scrobble.status === "failed") return "Trakt error";
         if (scrobble.status === "disabled") return "Scrobbling off";
+        if (scrobble.status === "waiting") return "Not tracking yet";
+        if (scrobble.status === "untracked") return "Not tracked";
         return "Waiting";
       }
 
@@ -1205,6 +1207,7 @@
         }
         if (scrobble.status === "failed") return scrobble.detail || "Failed.";
         if (scrobble.status === "disabled") return "No updates will be sent.";
+        if (scrobble.status === "waiting" || scrobble.status === "untracked") return scrobble.detail || "";
         return "Waiting for playback.";
       }
 

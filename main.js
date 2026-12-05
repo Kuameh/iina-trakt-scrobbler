@@ -36,6 +36,9 @@ function createPlaybackState() {
     previewTimer: null,
     fastPauseTimer: null,
     lastScrobbleKey: "",
+    // Media key that has passed the tracking wait, and one still waiting.
+    trackingArmedKey: "",
+    trackingHeldKey: "",
     scrobbleChain: Promise.resolve()
   };
 }
@@ -1175,8 +1178,80 @@ function playbackConfig() {
     previewThreshold: prefNumber("preview_threshold", 80),
     previewDuration: prefNumber("preview_duration", 60),
     fastPauseThreshold: prefNumber("fast_pause_threshold", 1),
-    fastPauseDuration: prefNumber("fast_pause_duration", 5)
+    fastPauseDuration: prefNumber("fast_pause_duration", 5),
+    trackingMode: String(preferences.get("tracking_mode") || "immediate"),
+    trackingDelaySeconds: prefNumber("tracking_delay_seconds", 90),
+    trackingDelayPercent: prefNumber("tracking_delay_percent", 5)
   };
+}
+
+function formatPlaybackTime(seconds) {
+  var total = Math.max(0, Math.round(Number(seconds || 0)));
+  var minutes = Math.floor(total / 60);
+  var rest = total % 60;
+  return minutes + ":" + (rest < 10 ? "0" : "") + rest;
+}
+
+// The first point the video reaches the wait: the seconds setting or the
+// percent of this video's length, whichever is earlier.
+function trackingStartsAt(snapshot) {
+  var config = playbackConfig();
+  var byPercent = (Number(snapshot.duration || 0) * config.trackingDelayPercent) / 100;
+  return Math.min(config.trackingDelaySeconds, byPercent);
+}
+
+// Once a video passes the wait it stays tracked until it ends, even if you
+// seek back before the wait.
+function isTrackingArmed(snapshot) {
+  var key = monitor.mediaKey(snapshot.mediaInfo);
+  if (playbackState.trackingArmedKey === key) return true;
+  if (!monitor.reachedTrackingDelay(snapshot, playbackConfig())) return false;
+  playbackState.trackingArmedKey = key;
+  playbackState.trackingHeldKey = "";
+  return true;
+}
+
+// Before the wait nothing is sent or queued offline, so a video you skip
+// past early never shows up on Trakt.
+function holdTracking(verb, snapshot) {
+  var key = monitor.mediaKey(snapshot.mediaInfo);
+  var label = scrobbleTargetLabel(snapshot);
+
+  if (verb === "stop") {
+    playbackState.trackingHeldKey = "";
+    log("Not tracked: " + label + " ended before the tracking wait");
+    setScrobbleStatus({
+      status: "untracked",
+      verb: "",
+      mediaLabel: label,
+      detail: "Left before the wait, so nothing was sent to Trakt.",
+      reason: "",
+      progress: snapshot.progress
+    });
+    return;
+  }
+
+  if (playbackState.trackingHeldKey !== key) {
+    log("Holding " + label + " until " + formatPlaybackTime(trackingStartsAt(snapshot)) + " before tracking");
+  }
+  playbackState.trackingHeldKey = key;
+  setScrobbleStatus({
+    status: "waiting",
+    verb: "",
+    mediaLabel: label,
+    detail: "Tracking starts at " + formatPlaybackTime(trackingStartsAt(snapshot)) + ".",
+    reason: "",
+    progress: snapshot.progress
+  });
+}
+
+function maybeStartHeldTracking(snapshot) {
+  if (!playbackState.trackingHeldKey) return;
+  if (snapshot.state === monitor.State.Stopped) return;
+  if (monitor.mediaKey(snapshot.mediaInfo) !== playbackState.trackingHeldKey) return;
+  if (!monitor.reachedTrackingDelay(snapshot, playbackConfig())) return;
+  log("Tracking wait reached for " + scrobbleTargetLabel(snapshot));
+  queueScrobble(monitor.stateVerb(snapshot.state), snapshot);
 }
 
 function identifyCurrentMedia() {
@@ -1248,6 +1323,8 @@ function resetPlaybackTracking() {
   playbackState.lastScrobbleKey = "";
   playbackState.preview = false;
   playbackState.fastPause = false;
+  playbackState.trackingArmedKey = "";
+  playbackState.trackingHeldKey = "";
 }
 
 function buildLiveSnapshot() {
@@ -1370,6 +1447,11 @@ function queueScrobble(verb, snapshot) {
 
   var payload = cloneSnapshot(snapshot);
   if (!payload || !payload.mediaInfo) {
+    return;
+  }
+
+  if (!isTrackingArmed(payload)) {
+    holdTracking(verb, payload);
     return;
   }
 
@@ -1706,6 +1788,7 @@ function handleStatusUpdate(reason) {
     return;
   }
   processTransition(prevSnapshot, currentSnapshot, reason || "status");
+  maybeStartHeldTracking(currentSnapshot);
   playbackState.prevSnapshot = currentSnapshot;
   queueSidebarRefresh(false);
 }
