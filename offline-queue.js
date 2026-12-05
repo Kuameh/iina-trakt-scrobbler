@@ -122,7 +122,10 @@ async function flushPendingScrobbles() {
       activeSyncId = item.id;
       log("Offline queue: replaying " + item.id);
       try {
-        var result = await runtime.trakt.scrobble(item.verb, item.mediaInfo, item.progress);
+        // queuedAt is when playback actually stopped; Trakt records the play at that time.
+        var result = await runtime.trakt.scrobble(item.verb, item.mediaInfo, item.progress, {
+          watchedAt: item.queuedAt
+        });
         if (result && result.ok) {
           var action = (result.action) ? String(result.action) : item.verb;
           log("Offline queue: replay succeeded for " + item.id + " (action=" + action + ")");

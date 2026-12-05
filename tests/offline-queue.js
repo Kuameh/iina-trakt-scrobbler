@@ -47,8 +47,8 @@ function makeFile(store) {
 
 function makeTrakt(handler) {
   return {
-    async scrobble(verb, mediaInfo, progress) {
-      return handler(verb, mediaInfo, progress);
+    async scrobble(verb, mediaInfo, progress, options) {
+      return handler(verb, mediaInfo, progress, options);
     }
   };
 }
@@ -300,6 +300,21 @@ async function run() {
     assert.strictEqual(scrobbleCalls[0].verb, "stop");
     assert.deepStrictEqual(scrobbleCalls[0].info, episode);
     assert.strictEqual(scrobbleCalls[0].progress, 88);
+  });
+
+  await test("flushPendingScrobbles replays with the time the item was queued, not the flush time", async function() {
+    const store = {};
+    const seen = [];
+    const q = loadFreshQueue(store, function(verb, info, progress, options) {
+      seen.push(options && options.watchedAt);
+      return { ok: true, action: "scrobble" };
+    });
+    q.addToPendingQueue("stop", movie, 92);
+    const queued = readQueue(store);
+    queued[0].queuedAt = "2026-12-04T21:15:00.000Z";
+    store[QUEUE_PATH] = JSON.stringify(queued);
+    await q.flushPendingScrobbles();
+    assert.deepStrictEqual(seen, ["2026-12-04T21:15:00.000Z"]);
   });
 
   // flushPendingScrobbles — network error

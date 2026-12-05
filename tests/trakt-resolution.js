@@ -45,9 +45,13 @@ function makeUtils(routeHandler, calls) {
       const url = new URL(args[args.length - 1]);
       calls.push(method + " " + url.pathname + url.search);
 
+      const dataIndex = args.indexOf("--data");
+      const body = dataIndex >= 0 ? JSON.parse(args[dataIndex + 1]) : undefined;
+
       const response = routeHandler({
         method,
-        url
+        url,
+        body
       });
 
       return {
@@ -889,6 +893,136 @@ async function run() {
     assert.strictEqual(calls.filter(function(call) {
       return call.indexOf("GET /users/me/history") === 0;
     }).length, 1);
+  });
+
+  await test("replayed watched stop goes to history with the original watched_at", async function() {
+    const store = {};
+    const logs = [];
+    let historyBody = null;
+    store[CACHE_PATH] = JSON.stringify({
+      show: {
+        "make some noise|": {
+          trakt: 196240,
+          verified: true
+        }
+      },
+      movie: {}
+    });
+    store[TOKEN_PATH] = JSON.stringify(makeToken());
+
+    const { trakt, calls } = loadFreshTrakt(store, function(request) {
+      if (request.method === "POST" && request.url.pathname === "/sync/history") {
+        historyBody = request.body;
+        return {
+          statusCode: 201,
+          body: { added: { movies: 0, episodes: 1 }, not_found: { movies: [], shows: [], episodes: [] } }
+        };
+      }
+      throw new Error("Unhandled request: " + request.method + " " + request.url.pathname + request.url.search);
+    }, logs);
+
+    const watchedAt = "2026-12-04T21:15:00.000Z";
+    const result = await trakt.scrobble("stop", {
+      type: "episode",
+      title: "Make Some Noise",
+      showTitle: "Make Some Noise",
+      season: 3,
+      episode: 18
+    }, 92, { watchedAt: watchedAt });
+
+    assert.strictEqual(result.ok, true);
+    assert.strictEqual(result.action, "scrobble");
+    assert.strictEqual(result.watchedAt, watchedAt);
+    assert.deepStrictEqual(historyBody, {
+      shows: [{
+        ids: { trakt: 196240 },
+        seasons: [{ number: 3, episodes: [{ number: 18, watched_at: watchedAt }] }]
+      }]
+    });
+    assert(!calls.some(function(call) { return call.indexOf("/scrobble/") >= 0; }));
+  });
+
+  await test("replayed high-progress pause also goes to history for a movie", async function() {
+    const store = {};
+    let historyBody = null;
+    store[CACHE_PATH] = JSON.stringify({
+      movie: { "big fat liar|2002": 123 },
+      show: {}
+    });
+    store[TOKEN_PATH] = JSON.stringify(makeToken());
+
+    const { trakt } = loadFreshTrakt(store, function(request) {
+      if (request.method === "POST" && request.url.pathname === "/sync/history") {
+        historyBody = request.body;
+        return { statusCode: 201, body: { added: { movies: 1, episodes: 0 } } };
+      }
+      throw new Error("Unhandled request: " + request.method + " " + request.url.pathname + request.url.search);
+    }, []);
+
+    const result = await trakt.scrobble("pause", {
+      type: "movie",
+      title: "Big Fat Liar",
+      year: 2002
+    }, 85, { watchedAt: "2026-12-04T10:00:00.000Z" });
+
+    assert.strictEqual(result.ok, true);
+    assert.deepStrictEqual(historyBody, {
+      movies: [{ ids: { trakt: 123 }, watched_at: "2026-12-04T10:00:00.000Z" }]
+    });
+  });
+
+  await test("replayed stop below the watched threshold still uses the scrobble endpoint", async function() {
+    const store = {};
+    store[CACHE_PATH] = JSON.stringify({
+      movie: { "big fat liar|2002": 123 },
+      show: {}
+    });
+    store[TOKEN_PATH] = JSON.stringify(makeToken());
+
+    const { trakt, calls } = loadFreshTrakt(store, function(request) {
+      if (request.url.pathname === "/scrobble/stop") {
+        return { statusCode: 201, body: { action: "pause", progress: 40 } };
+      }
+      throw new Error("Unhandled request: " + request.method + " " + request.url.pathname + request.url.search);
+    }, []);
+
+    const result = await trakt.scrobble("stop", {
+      type: "movie",
+      title: "Big Fat Liar",
+      year: 2002
+    }, 40, { watchedAt: "2026-12-04T10:00:00.000Z" });
+
+    assert.strictEqual(result.ok, true);
+    assert.strictEqual(result.action, "pause");
+    assert.deepStrictEqual(calls, ["POST /scrobble/stop"]);
+  });
+
+  await test("history replay reports notFound when Trakt adds nothing", async function() {
+    const store = {};
+    store[CACHE_PATH] = JSON.stringify({
+      movie: { "big fat liar|2002": 123 },
+      show: {}
+    });
+    store[TOKEN_PATH] = JSON.stringify(makeToken());
+
+    const { trakt } = loadFreshTrakt(store, function(request) {
+      if (request.url.pathname === "/sync/history") {
+        return {
+          statusCode: 201,
+          body: { added: { movies: 0, episodes: 0 }, not_found: { movies: [{ ids: { trakt: 123 } }] } }
+        };
+      }
+      throw new Error("Unhandled request: " + request.method + " " + request.url.pathname + request.url.search);
+    }, []);
+
+    const result = await trakt.scrobble("stop", {
+      type: "movie",
+      title: "Big Fat Liar",
+      year: 2002
+    }, 95, { watchedAt: "2026-12-04T10:00:00.000Z" });
+
+    assert.strictEqual(result.ok, false);
+    assert.strictEqual(result.notFound, true);
   });
 
   console.log("trakt resolution tests passed");
