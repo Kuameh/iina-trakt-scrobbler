@@ -425,7 +425,9 @@ async function rawRequest(method, path, options) {
 
 	var settings = options || {};
 	var query = encodeQuery(settings.query || {});
-	var url = API_ROOT + path + (query ? "?" + query : "");
+	// A full URL (the update check) is used as is; anything else is a Trakt API path.
+	var base = /^https?:\/\//.test(path) ? path : API_ROOT + path;
+	var url = base + (query ? "?" + query : "");
 	var marker = "__IINA_TRAKT_STATUS__:";
 	var args = [
 		"-sS",
@@ -2186,4 +2188,5 @@ module.exports = {
 	scrobble: scrobble,
 	copyPendingAuthCode: copyPendingAuthCode,
 	copyToClipboard: copyToClipboard,
+	request: rawRequest,
 };

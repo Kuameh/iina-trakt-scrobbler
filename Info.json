@@ -19,7 +19,8 @@
   ],
   "allowedDomains": [
     "api.trakt.tv",
-    "trakt.tv"
+    "trakt.tv",
+    "raw.githubusercontent.com"
   ],
   "preferencesPage": "preferences.html",
   "preferenceDefaults": {

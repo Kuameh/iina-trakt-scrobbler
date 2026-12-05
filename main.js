@@ -4,6 +4,7 @@ var parser = require("./parser.iina.js");
 var monitor = require("./monitor.js");
 var trakt = require("./trakt.js");
 var offlineQueue = require("./offline-queue.js");
+var updateCheck = require("./update-check.js");
 var PLUGIN_VERSION = "0.4.0";
 var DEBUG_LOG_PATH = "@data/debug.log";
 var MAX_DEBUG_LOG_CHARS = 200000;
@@ -82,6 +83,22 @@ trakt.configure({
     importantOsd(message);
   }
 });
+
+updateCheck.configure({
+  file: file,
+  request: trakt.request,
+  currentVersion: PLUGIN_VERSION
+});
+
+// Looks for a newer release on load and then hourly; the check itself skips
+// anything within 12 hours of the last one.
+function runUpdateCheck() {
+  updateCheck.check().then(function() {
+    queueSidebarRefresh(false);
+  }).catch(function(error) {
+    log("Update check failed: " + errStr(error));
+  });
+}
 
 offlineQueue.configure({
   file: file,
@@ -533,6 +550,7 @@ async function buildSidebarPayload(forceProfileRefresh) {
     correction: correction,
     history: recentHistory,
     offlineQueue: offlineQueuePayload,
+    update: updateCheck.getStatus(),
     generatedAt: new Date().toISOString()
   };
 }
@@ -713,6 +731,15 @@ function bindSurfaceMessaging(surface) {
       });
       queueSidebarRefresh(false);
     });
+  });
+
+  surface.onMessage("dismiss_update", function(payload) {
+    updateCheck.dismiss(payload && payload.version);
+    queueSidebarRefresh(false);
+  });
+
+  surface.onMessage("open_release", function() {
+    utils.open(updateCheck.RELEASE_URL);
   });
 
   surface.onMessage("open_window", function(payload) {
@@ -2008,6 +2035,8 @@ log("Plugin main loaded");
 appendDebugLog("[Traktina] Parser mode default=guessit-with-heuristic-fallback");
 persistAuthStatus();
 offlineQueue.flushPendingScrobbles().catch(function(e) { log("Offline queue startup flush error: " + errStr(e)); });
+runUpdateCheck();
+setInterval(runUpdateCheck, 60 * 60 * 1000);
 registerMenuItems();
 ensurePollTimer();
 ensureUiPollTimer();

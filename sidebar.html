@@ -615,6 +615,10 @@
       gap: var(--space-2) var(--space-4);
     }
 
+    .update-actions {
+      margin-top: var(--space-2);
+    }
+
     .window-only {
       display: none !important;
     }
@@ -765,6 +769,17 @@
           </div>
         </section>
 
+        <section id="update-section" class="block" hidden>
+          <div class="panel">
+            <p id="update-title" class="strong">A new version is available</p>
+            <p class="t-12 muted">In IINA: Settings → Plugins → Check for Updates.</p>
+            <div class="link-row update-actions">
+              <button id="update-notes-button" class="link" type="button">What's new</button>
+              <button id="update-later-button" class="link muted" type="button">Later</button>
+            </div>
+          </div>
+        </section>
+
         <section id="correction-section" class="block" hidden>
           <div class="correction">
             <div class="row">
@@ -908,6 +923,7 @@
         history: { items: [], fetchedAt: "", error: "" },
         correction: { active: false, busy: false, query: "", reference: "", error: "", mediaLabel: "", results: [] },
         offlineQueue: { flushing: false, pending: [], recentlySynced: [] },
+        update: { available: false, version: "", url: "" },
         app: { version: "" }
       };
       var stateReady = false;
@@ -1450,6 +1466,12 @@
         setText("pref-version", state.app && state.app.version ? "v" + state.app.version : "");
       }
 
+      function renderUpdate() {
+        var update = state.update || {};
+        setHidden("update-section", !update.available);
+        if (update.available) setText("update-title", "Traktina " + update.version + " is available");
+      }
+
       function renderNotice() {
         setText("notice", notice);
         setHidden("notice", !notice);
@@ -1463,6 +1485,7 @@
         renderSync();
         renderHistory();
         renderPreferences();
+        renderUpdate();
         renderNotice();
       }
 
@@ -1515,6 +1538,13 @@
       onActivate("signout-cancel-button", function () { confirmingSignout = false; render(); });
       onActivate("signout-confirm-button", function () { confirmingSignout = false; requestAction("signout"); });
       onActivate("copy-log-button", function () { send("copy_log_path"); });
+      onActivate("update-notes-button", function () { send("open_release"); });
+      onActivate("update-later-button", function () {
+        var version = state.update && state.update.version;
+        state.update = { available: false, version: "", url: "" };
+        render();
+        send("dismiss_update", { version: version });
+      });
 
       window.addEventListener("resize", render);
 
