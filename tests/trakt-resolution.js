@@ -523,7 +523,7 @@ async function run() {
       posterUrl: "https://media.trakt.tv/posters/the-crush-1993-medium.jpg.webp"
     });
     assert.deepStrictEqual(calls, [
-      "GET /movies/the-crush-1993?extended=full"
+      "GET /movies/the-crush-1993?extended=full%2Cimages"
     ]);
   });
 
@@ -582,7 +582,7 @@ async function run() {
       posterUrl: "https://media.trakt.tv/posters/arrested-development-medium.jpg.webp"
     });
     assert.deepStrictEqual(calls, [
-      "GET /shows/arrested-development?extended=full",
+      "GET /shows/arrested-development?extended=full%2Cimages",
       "GET /shows/4589/seasons/1/episodes/6"
     ]);
   });
@@ -882,12 +882,18 @@ async function run() {
         id: 101,
         type: "episode",
         label: "Game Changer S07E09 - Who Wants to Be",
+        title: "Game Changer",
+        subtitle: "S7 E9",
+        posterUrl: "",
         watchedAt: "2026-05-05T00:00:00.000Z"
       },
       {
         id: 202,
         type: "movie",
         label: "Big Fat Liar (2002)",
+        title: "Big Fat Liar",
+        subtitle: "Movie · 2002",
+        posterUrl: "",
         watchedAt: "2026-05-04T20:00:00.000Z"
       }
     ]);
@@ -1026,6 +1032,100 @@ async function run() {
 
     assert.strictEqual(result.ok, false);
     assert.strictEqual(result.notFound, true);
+  });
+
+  await test("artwork uses the episode still when Trakt has one", async function() {
+    const store = {};
+    store[CACHE_PATH] = JSON.stringify({ show: { "severance|": { trakt: 154997, verified: true } }, movie: {} });
+    store[TOKEN_PATH] = JSON.stringify(makeToken());
+    const { trakt, calls } = loadFreshTrakt(store, function(request) {
+      if (request.url.pathname === "/shows/154997/seasons/1/episodes/1") {
+        return { statusCode: 200, body: { title: "Good News About Hell", images: { screenshot: ["media.trakt.tv/episodes/4648809/medium/screenshot.webp"] } } };
+      }
+      if (request.url.pathname === "/shows/154997") {
+        return { statusCode: 200, body: { images: { poster: ["media.trakt.tv/shows/154997/medium/poster.webp"], fanart: ["media.trakt.tv/shows/154997/medium/fanart.webp"] } } };
+      }
+      throw new Error("Unhandled request: " + request.method + " " + request.url.pathname + request.url.search);
+    }, []);
+    const episode = { type: "episode", title: "Severance", showTitle: "Severance", season: 1, episode: 1 };
+
+    const artwork = await trakt.getArtwork(episode);
+    assert.deepStrictEqual(artwork, {
+      url: "https://media.trakt.tv/episodes/4648809/medium/screenshot.webp",
+      kind: "still",
+      heroUrl: "https://media.trakt.tv/shows/154997/medium/fanart.webp",
+      episodeTitle: "Good News About Hell"
+    });
+    await trakt.getArtwork(episode);
+    assert.strictEqual(calls.filter(function(call) { return call.indexOf("/episodes/1") >= 0; }).length, 1, "second lookup is cached");
+  });
+
+  await test("artwork falls back to the show poster when an episode has no still", async function() {
+    const store = {};
+    store[CACHE_PATH] = JSON.stringify({ show: { "severance|": { trakt: 154997, verified: true } }, movie: {} });
+    store[TOKEN_PATH] = JSON.stringify(makeToken());
+    const { trakt } = loadFreshTrakt(store, function(request) {
+      if (request.url.pathname === "/shows/154997/seasons/2/episodes/9") {
+        return { statusCode: 200, body: { images: { screenshot: [] } } };
+      }
+      if (request.url.pathname === "/shows/154997") {
+        return { statusCode: 200, body: { images: { poster: ["media.trakt.tv/shows/154997/medium/poster.webp"] } } };
+      }
+      throw new Error("Unhandled request: " + request.method + " " + request.url.pathname + request.url.search);
+    }, []);
+
+    const artwork = await trakt.getArtwork({ type: "episode", title: "Severance", showTitle: "Severance", season: 2, episode: 9 });
+    assert.deepStrictEqual(artwork, { url: "https://media.trakt.tv/shows/154997/medium/poster.webp", kind: "poster", heroUrl: "", episodeTitle: "" });
+  });
+
+  await test("artwork uses the movie poster, or nothing when Trakt has none", async function() {
+    const store = {};
+    store[CACHE_PATH] = JSON.stringify({ movie: { "big fat liar|2002": 123, "no art|2001": 456 }, show: {} });
+    store[TOKEN_PATH] = JSON.stringify(makeToken());
+    const { trakt } = loadFreshTrakt(store, function(request) {
+      if (request.url.pathname === "/movies/123") {
+        return { statusCode: 200, body: { images: { poster: ["media.trakt.tv/movies/123/medium/poster.webp"], fanart: ["media.trakt.tv/movies/123/medium/fanart.webp"] } } };
+      }
+      if (request.url.pathname === "/movies/456") {
+        return { statusCode: 200, body: { images: {} } };
+      }
+      throw new Error("Unhandled request: " + request.method + " " + request.url.pathname + request.url.search);
+    }, []);
+
+    assert.deepStrictEqual(
+      await trakt.getArtwork({ type: "movie", title: "Big Fat Liar", year: 2002 }),
+      { url: "https://media.trakt.tv/movies/123/medium/poster.webp", kind: "poster", heroUrl: "https://media.trakt.tv/movies/123/medium/fanart.webp" }
+    );
+    assert.strictEqual(await trakt.getArtwork({ type: "movie", title: "No Art", year: 2001 }), null);
+  });
+
+  await test("recent history items carry a title, subtitle and poster", async function() {
+    const store = {};
+    store[TOKEN_PATH] = JSON.stringify(makeToken());
+    const { trakt, calls } = loadFreshTrakt(store, function(request) {
+      if (request.url.pathname === "/users/me/history") {
+        return { statusCode: 200, body: [
+          { id: 1, type: "episode", watched_at: "2026-12-05T10:00:00.000Z",
+            show: { title: "Slow Horses", images: { poster: ["media.trakt.tv/shows/155534/medium/poster.webp"] } },
+            episode: { season: 4, number: 3, title: "Penny for Your Thoughts" } },
+          { id: 2, type: "movie", watched_at: "2026-12-04T21:40:00.000Z",
+            movie: { title: "Inception", year: 2010, images: { poster: ["media.trakt.tv/movies/16662/medium/poster.webp"] } } }
+        ] };
+      }
+      if (request.url.pathname === "/users/settings") {
+        return { statusCode: 200, body: { user: { username: "tester" } } };
+      }
+      throw new Error("Unhandled request: " + request.method + " " + request.url.pathname + request.url.search);
+    }, []);
+
+    const history = await trakt.getRecentHistory({ force: true });
+    assert(calls.some(function(call) { return call.indexOf("/users/me/history") >= 0 && call.indexOf("extended=images") >= 0; }));
+    assert.deepStrictEqual(history.items.map(function(item) {
+      return [item.title, item.subtitle, item.posterUrl];
+    }), [
+      ["Slow Horses", "S4 E3", "https://media.trakt.tv/shows/155534/medium/poster.webp"],
+      ["Inception", "Movie · 2010", "https://media.trakt.tv/movies/16662/medium/poster.webp"]
+    ]);
   });
 
   console.log("trakt resolution tests passed");

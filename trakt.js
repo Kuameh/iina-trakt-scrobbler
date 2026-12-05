@@ -589,9 +589,15 @@ function normalizeHistoryItem(entry) {
 	var watchedAt = String(entry.watched_at || "").trim();
 	var historyId = Number(entry.id || 0);
 	var label = "";
+	var title = "";
+	var subtitle = "";
+	var posterUrl = "";
 
 	if (type === "movie" && entry.movie) {
 		label = String(entry.movie.title || "").trim();
+		title = label;
+		subtitle = entry.movie.year ? "Movie · " + entry.movie.year : "Movie";
+		posterUrl = posterUrlFromImages(entry.movie.images);
 		if (entry.movie.year) {
 			label += " (" + entry.movie.year + ")";
 		}
@@ -608,8 +614,13 @@ function normalizeHistoryItem(entry) {
 		if (episodeTitle) {
 			label += " - " + episodeTitle;
 		}
+		title = showTitle || episodeCode;
+		subtitle = "S" + Number(episode.season || 0) + " E" + Number(episode.number || 0);
+		posterUrl = posterUrlFromImages(entry.show && entry.show.images);
 	} else if (type === "show" && entry.show) {
 		label = String(entry.show.title || "").trim();
+		title = label;
+		posterUrl = posterUrlFromImages(entry.show.images);
 	}
 
 	if (!label) {
@@ -620,6 +631,9 @@ function normalizeHistoryItem(entry) {
 		id: historyId || 0,
 		type: type || "unknown",
 		label: label,
+		title: title,
+		subtitle: subtitle,
+		posterUrl: posterUrl,
 		watchedAt: watchedAt,
 	};
 }
@@ -652,6 +666,7 @@ async function getRecentHistory(options) {
 				).toISOString(),
 				page: 1,
 				limit: settings.limit || HISTORY_LIMIT,
+				extended: "images",
 			},
 		});
 	} catch (error) {
@@ -1123,6 +1138,7 @@ async function search(query, type, year, limit, field) {
 			years: year || undefined,
 			page: 1,
 			limit: limit || 1,
+			extended: "images",
 		},
 	});
 
@@ -1151,7 +1167,7 @@ async function fetchMovieByReference(reference) {
 		"/movies/" + traktReferenceSegment(reference),
 		{
 			query: {
-				extended: "full",
+				extended: "full,images",
 			},
 		},
 	);
@@ -1178,7 +1194,7 @@ async function fetchShowByReference(reference) {
 		"/shows/" + traktReferenceSegment(reference),
 		{
 			query: {
-				extended: "full",
+				extended: "full,images",
 			},
 		},
 	);
@@ -1290,7 +1306,11 @@ function normalizeImageUrl(value) {
 }
 
 function posterUrlFromImages(images) {
-	var poster = images && images.poster;
+	return imageUrlFromImages(images, "poster");
+}
+
+function imageUrlFromImages(images, kind) {
+	var poster = images && images[kind];
 	if (!poster) return "";
 
 	if (typeof poster === "string") {
@@ -1834,6 +1854,71 @@ async function getTraktIds(mediaInfo) {
 	return { trakt: traktId };
 }
 
+var artworkCache = {};
+
+async function fetchWithImages(path) {
+	var response = await authedRequest("GET", path, {
+		query: { extended: "images" },
+	});
+	if (response.statusCode === 404) return null;
+	if (response.statusCode >= 400) {
+		throw new Error(
+			response.body.error_description ||
+				response.body.error ||
+				"Trakt image lookup failed with status " + response.statusCode,
+		);
+	}
+	return response.body || null;
+}
+
+// Pictures for the now-playing hero: url/kind is the thumbnail (an episode's
+// still, falling back to the show poster, or a movie's poster) and heroUrl the
+// wide backdrop (the show's or movie's fanart, falling back to the still).
+// Returns null when Trakt has none. Cached per Trakt item for the session, so a
+// corrected match fetches its own.
+async function getArtwork(mediaInfo) {
+	var ids = await getTraktIds(mediaInfo);
+	if (!ids || !ids.trakt) return null;
+
+	var episode = mediaInfo.type === "episode";
+	var key = episode
+		? ["episode", ids.trakt, mediaInfo.season, mediaInfo.episode].join("|")
+		: ["movie", ids.trakt].join("|");
+	if (Object.prototype.hasOwnProperty.call(artworkCache, key)) {
+		return artworkCache[key];
+	}
+
+	var artwork;
+	if (episode) {
+		var episodeBody = await fetchWithImages(
+			"/shows/" + ids.trakt +
+				"/seasons/" + Number(mediaInfo.season) +
+				"/episodes/" + Number(mediaInfo.episode),
+		);
+		var still = imageUrlFromImages(episodeBody && episodeBody.images, "screenshot");
+		var showBody = await fetchWithImages("/shows/" + ids.trakt);
+		var showImages = showBody && showBody.images;
+		artwork = {
+			url: still || posterUrlFromImages(showImages),
+			kind: still ? "still" : "poster",
+			heroUrl: imageUrlFromImages(showImages, "fanart") || still,
+			episodeTitle: String((episodeBody && episodeBody.title) || ""),
+		};
+	} else {
+		var movieBody = await fetchWithImages("/movies/" + ids.trakt);
+		var movieImages = movieBody && movieBody.images;
+		artwork = {
+			url: posterUrlFromImages(movieImages),
+			kind: "poster",
+			heroUrl: imageUrlFromImages(movieImages, "fanart"),
+		};
+	}
+	if (!artwork.url && !artwork.heroUrl) artwork = null;
+
+	artworkCache[key] = artwork;
+	return artwork;
+}
+
 async function prepareScrobblePayload(mediaInfo) {
 	var ids = await getTraktIds(mediaInfo);
 	if (!ids) {
@@ -2093,10 +2178,12 @@ module.exports = {
 	usingEmbeddedCredentials: usingEmbeddedCredentials,
 	ensureAccessToken: ensureAccessToken,
 	getTraktIds: getTraktIds,
+	getArtwork: getArtwork,
 	normalizeScrobbleVerb: normalizeScrobbleVerb,
 	prepareScrobblePayload: prepareScrobblePayload,
 	lookupCorrectionReference: lookupCorrectionReference,
 	searchCorrectionCandidates: searchCorrectionCandidates,
 	scrobble: scrobble,
 	copyPendingAuthCode: copyPendingAuthCode,
+	copyToClipboard: copyToClipboard,
 };

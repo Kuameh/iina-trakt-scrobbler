@@ -22,7 +22,9 @@ If you prefer, you can also download the `.iinaplgz` package from GitHub Release
 - `start`, `pause`, and `stop` scrobbling
 - Preview and fast-pause guards
 - Optional wait before tracking (seconds in or percent of the video, whichever comes first), so videos you skip past early never reach Trakt
-- Live sidebar with auth, playback, and scrobble status
+- Sidebar with the playing show's artwork, Trakt status, recently watched posters and the offline sync queue
+- A Traktina window (the ⤢ button in the sidebar) with everything in the sidebar plus Preferences: tracking wait, on-screen messages, account and debug log
+- Fix match search with Trakt posters, so you can see you picked the right show
 
 <img width="364" height="458" alt="image" src="https://github.com/user-attachments/assets/eecc409f-08e8-402d-9bca-dbe22c046453" />
 
